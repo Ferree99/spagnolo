@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Español para Tenerife</title>
+<meta name="theme-color" content="#0a5f8f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Español">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+/* VOICE: allegro, sportivo, diretto — un coach di viaggio per due
+   IDEA: la rotta Italia → Tenerife come un'onda: 38 tappe = 38 sessioni da un'ora
+   PICTURE: banda oceano con il conto alla rovescia e l'onda di puntini che si accendono
+   COLOUR and TYPE: oceano profondo, sole canario, corallo per la registrazione; caratteri arrotondati di sistema
+   LAYOUT: app da telefono: hero, sessione a tappe in colonna, barra schede in basso come un'app iOS */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#061421);--ink:light-dark(#0b1d29,#e6f0f6);--mut:light-dark(#53697a,#90a9bb);--sea:light-dark(#0a5f8f,#0c4f78);--sea2:light-dark(#e8f3f9,#0b2536);--seat:light-dark(#0a5f8f,#8fd0f5);--sun:#ffbf2e;--cor:#d2442f;--line:light-dark(#dbe6ec,#173246);--card:light-dark(#f4f8fa,#0a1e2d);--ok:light-dark(#0f8a5f,#3fd39b);--okb:light-dark(#e3f6ee,#0d2e24);--bad:light-dark(#c2412d,#ff8a75);--badb:light-dark(#fdeae6,#3a1a15);--hd:ui-rounded,"SF Pro Rounded",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--hd);line-height:1.08;margin:0;text-wrap:balance;font-weight:800}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--card);color:var(--ink)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button.pri{background:var(--sea);color:#fff;font-weight:600}button.sun{background:var(--sun);color:#1a1200;font-weight:700}
+button:disabled{opacity:.5;cursor:default}
+input,textarea,select{font:16px system-ui,sans-serif;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);width:100%}
+a{color:var(--seat)}
+.hero{background:var(--sea);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) max(5vw,16px) 4px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pill{background:rgba(255,255,255,.16);border-radius:99px;padding:6px 12px;font-weight:600;font-size:14px;color:#fff;min-height:36px}
+.big h1{font-size:clamp(38px,11vw,64px);margin-top:10px}.big h1 b{color:var(--sun)}
+.big p{margin:4px 0 0;opacity:.85;font-size:14px}
+.fig{position:relative;height:104px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+main{max-width:760px;margin:0 auto;padding:20px max(4vw,14px) calc(110px + env(safe-area-inset-bottom))}
+.sec{display:none}.sec.on{display:block}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:light-dark(rgba(255,255,255,.94),rgba(6,20,33,.94));backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));z-index:8}
+nav.tabs button{background:none;display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--mut);padding:4px 0;min-height:52px}
+nav.tabs button i{font-style:normal;font-size:21px;line-height:1.2}
+nav.tabs button.on{color:var(--seat)}
+.dayhead{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.dayhead h2{font-size:clamp(24px,6vw,32px);flex:1}
+.tag{display:inline-block;background:var(--sea2);color:var(--seat);font-weight:600;font-size:14px;padding:4px 10px;border-radius:99px}
+.mut{color:var(--mut);font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>button{flex:1 1 auto}
+.prog{height:8px;border-radius:9px;background:var(--line);overflow:hidden}.prog i{display:block;height:100%;background:var(--sun);transition:width .3s}
+.sess{margin:16px 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}.sess b{font-family:var(--hd);font-size:20px}
+.step{border:1.5px solid var(--line);border-radius:18px;margin-top:10px;overflow:hidden;background:var(--bg)}
+.step.open{border-color:var(--sea)}
+.step>button{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:none;padding:12px 14px;min-height:64px;border-radius:0}
+.step .ic{width:40px;height:40px;border-radius:12px;background:var(--sea2);display:grid;place-items:center;font-size:20px;flex:none}
+.step.ok .ic{background:var(--okb)}
+.step .tt{flex:1}.step .tt b{display:block;font-size:17px}.step .tt small{color:var(--mut)}
+.step .st{font-size:13px;font-weight:700;color:var(--mut);white-space:nowrap}.step.ok .st{color:var(--ok)}
+.sb{padding:0 14px 16px}
+.words{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin:12px 0}
+.w{background:var(--card);border-radius:14px;padding:8px 8px 8px 14px;display:flex;align-items:center;gap:8px;border:1px solid var(--line)}
+.w div{flex:1}.w strong{display:block;font-size:17px}.w span{color:var(--mut);font-size:15px}
+.spk{min-height:40px;width:40px;padding:0;background:var(--sea2);color:var(--seat);border-radius:50%;flex:none}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px}
+.box h3{font-size:20px;margin-bottom:8px}
+.ai{white-space:pre-wrap}
+.call{background:var(--sun);color:#1a1200;border-radius:18px;padding:16px;margin-bottom:16px}
+.call h3{font-size:21px}.call p{margin:6px 0 12px}
+.call button{background:#1a1200;color:#fff}.call button.ghost{background:rgba(0,0,0,.08);color:#1a1200}
+.ex{display:grid;gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}
+.r{font-size:14px;font-weight:600}.r.ok{color:var(--ok)}.r.bad{color:var(--bad)}
+.q{font-size:21px;font-weight:600;margin:12px 0}
+.opts{display:grid;gap:8px}.opts button{text-align:left;border:1.5px solid var(--line);background:var(--bg)}
+.opts button.ok{background:var(--okb);border-color:var(--ok)}.opts button.bad{background:var(--badb);border-color:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;min-height:50px;padding:6px;border-radius:12px}
+.chips.ans{background:var(--card);border:1.5px dashed var(--line);margin:10px 0}
+.chips button{min-height:40px;padding:0 12px;border:1.5px solid var(--line);background:var(--bg);font-weight:600}
+.flash{background:var(--sea);color:#fff;border-radius:22px;min-height:200px;display:grid;place-items:center;text-align:center;padding:22px;margin:12px 0;cursor:pointer;user-select:none}
+.flash h3{font-size:clamp(24px,7vw,38px)}.flash p{margin:10px 0 0;font-size:19px;color:var(--sun);min-height:1.5em}
+.boxes{display:flex;gap:6px;margin-top:12px}.boxes div{flex:1;background:var(--card);border-radius:10px;padding:8px 4px;text-align:center;font-size:12px;color:var(--mut)}.boxes b{display:block;font-size:20px;color:var(--ink)}
+.dl{display:grid;gap:8px;margin:12px 0}.dl p{margin:0;padding:8px 12px;border-radius:14px;background:var(--card);max-width:90%}.dl p.B{justify-self:end;background:var(--sea2)}.dl p small{display:block;color:var(--mut)}
+.dl p.now{outline:2px solid var(--sun)}.dl.blur p span{filter:blur(6px)}
+.scen{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;margin:10px 0 0}
+.scen button{flex:none;font-size:14px;font-weight:600;border:1.5px solid var(--line);background:var(--bg);border-radius:99px;min-height:40px}
+.scen button.on{border-color:var(--sea);background:var(--sea);color:#fff}
+.mis{background:var(--sea2);border-radius:14px;padding:10px 14px;margin-top:8px;font-size:15px}
+.chat{display:flex;flex-direction:column;gap:10px;margin:12px 0;min-height:200px;padding-bottom:150px}
+.m{max-width:88%;padding:10px 14px;border-radius:18px;white-space:pre-wrap}
+.m.u{align-self:flex-end;background:var(--sea);color:#fff;border-bottom-right-radius:4px}
+.m.a{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
+.m .tr{display:block;color:var(--mut);font-size:14px;margin-top:6px}
+.m .fix{display:block;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);color:var(--bad);font-size:14px}
+.m .acts{display:flex;gap:6px;margin-top:8px}.m .acts button{min-height:32px;padding:0 10px;font-size:13px;background:var(--sea2)}
+.talk{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));display:none;flex-direction:column;align-items:center;gap:6px;padding:16px 0 10px;background:linear-gradient(transparent,var(--bg) 26%);z-index:7}
+.talk.on{display:flex}
+.mic{width:84px;height:84px;border-radius:50%;background:var(--sea);color:#fff;font-size:34px;box-shadow:0 6px 20px rgba(10,95,143,.35)}
+.mic.rec{background:var(--cor);animation:pulse 1.2s infinite}.mic.wait{background:var(--mut)}
+@keyframes pulse{50%{box-shadow:0 0 0 14px rgba(210,68,47,.18)}}
+.talk small{color:var(--mut);font-weight:600}
+.typ{display:none;gap:8px;width:min(720px,92vw)}.typ.on{display:flex}
+.lvl{font-family:var(--hd);font-size:44px;font-weight:800;color:var(--seat)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.stats div{background:var(--card);border-radius:14px;padding:12px}.stats b{display:block;font-family:var(--hd);font-size:26px}
+ol.steps{padding-left:20px;margin:8px 0}ol.steps li{margin:4px 0}
+.ov{position:fixed;inset:0;background:var(--sea);color:#fff;display:grid;place-items:center;padding:24px;z-index:20;text-align:center}
+.ov h1{font-size:40px}.ov .row{justify-content:center;margin-top:20px}.ov button{min-width:130px;font-size:18px;background:#fff;color:#0a5f8f;font-weight:700;flex:0 0 auto}
+.done-b{background:var(--okb);border:1.5px solid var(--ok);border-radius:18px;padding:16px;margin-top:14px;text-align:center}.done-b h3{color:var(--ok);font-size:24px}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="ov" id="ov" hidden><div><h1>¡Hola!</h1><p>Chi usa questo telefono?</p><div class="row"><button data-w="andrea">Andrea</button><button data-w="patti">Patti</button></div></div></div>
+<header class="hero">
+  <div class="top"><h3 style="font-size:18px">Español para Tenerife</h3><button class="pill" id="whoBtn"></button></div>
+  <div class="big"><h1 id="cd">Faltan <b>38</b> días</h1><p id="sub"></p></div>
+  <div class="fig"><svg id="wave" aria-label="Percorso delle lezioni"></svg></div>
+</header>
+<main>
+  <section class="sec on" id="s-oggi">
+    <div class="call" id="lvlCall" hidden><h3>Prima di iniziare: qual è il tuo livello?</h3><p>Un test di 20 domande (3 minuti). Da lì grammatica, esercizi, dialoghi e conversazione si adattano a te.</p><div class="row"><button id="goTest">Fai il test</button><button class="ghost" id="setA0">Parto da zero</button></div></div>
+    <div class="dayhead"><button id="prev" aria-label="Giorno precedente">‹</button><h2 id="dt"></h2><button id="next" aria-label="Giorno successivo">›</button></div>
+    <div class="row"><span class="tag" id="dg"></span><span class="mut" id="dd"></span></div>
+    <div class="sess"><b>Sessione di oggi · circa 60 min</b><span class="mut" id="sessN"></span></div>
+    <div class="prog"><i id="sessBar"></i></div>
+    <div id="steps"></div>
+    <div id="doneBanner"></div>
+  </section>
+  <section class="sec" id="s-rip">
+    <h2 style="font-size:28px">Ripasso libero</h2>
+    <p class="mut">Tutte le parole e le frasi delle sessioni completate. Quelle che sbagli tornano più spesso.</p>
+    <button id="dir">Spagnolo → Italiano</button>
+    <div class="flash" id="flash" tabindex="0"><div><h3 id="fq"></h3><p id="fa"></p><small id="fh" style="opacity:.7">tocca per girare</small></div></div>
+    <div class="row"><button id="fNo">✗ Non lo sapevo</button><button class="pri" id="fYes">✓ Lo sapevo</button><button class="spk" id="fSpk" aria-label="Ascolta">🔊</button></div>
+    <div class="boxes" id="boxes"></div>
+  </section>
+  <section class="sec" id="s-parla">
+    <h2 style="font-size:28px">Parla con l'AI</h2>
+    <p class="mut">Tocca il microfono, parla in spagnolo, tocca di nuovo per inviare. L'AI ti risponde a voce e ti corregge.</p>
+    <div class="scen" id="scen"></div>
+    <div class="mis" id="mis" hidden></div>
+    <div class="chat" id="chat" aria-live="polite"></div>
+  </section>
+  <section class="sec" id="s-prof">
+    <div id="testArea"></div>
+    <div id="profArea">
+      <h2 style="font-size:28px" id="pName"></h2>
+      <div class="box"><span class="mut">Il tuo livello</span><div class="lvl" id="pLvl">—</div><p class="mut" id="pLvlD" style="margin:0 0 10px"></p><button id="reTest">Rifai il test di livello</button></div>
+      <div class="stats" id="pStats"></div>
+      <div class="box" id="keyBox">
+        <h3>AI gratuita (Google Gemini)</h3>
+        <p class="mut" style="margin-top:0">Serve una chiave gratuita, una volta sola. Resta salvata solo su questo telefono.</p>
+        <ol class="steps"><li>Apri <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> e accedi con Google</li><li>Tocca “Create API key” e copiala</li><li>Incollala qui sotto e tocca “Salva e prova”</li></ol>
+        <input id="key" type="password" placeholder="Incolla la chiave (inizia con AIza…)" autocomplete="off">
+        <div class="row" style="margin-top:10px"><button class="pri" id="saveKey">Salva e prova</button></div>
+        <p class="r" id="keyMsg"></p>
+        <label class="mut" for="model">Modello</label><select id="model"></select>
+      </div>
+      <div class="box"><h3>Voce</h3><label class="mut" for="rate">Velocità della voce spagnola: <b id="rateV"></b></label><input type="range" id="rate" min="0.6" max="1.1" step="0.05" style="padding:0;border:0"><div class="row" style="margin-top:8px"><button id="tryV">▶ Prova la voce</button></div><p class="mut">Consiglio: in Impostazioni iPhone → Accessibilità → Contenuto letto → Voci → Spagnolo, scarica una voce “Migliorata”. Suona molto più naturale.</p></div>
+      <div class="box"><h3>Backup</h3><p class="mut" style="margin-top:0">I progressi sono salvati sul telefono. Copia il backup per sicurezza o per spostarlo su un altro telefono.</p><div class="row"><button id="bkCopy">Copia backup</button><button id="bkShow">Ripristina</button></div><div id="bkArea" hidden style="margin-top:10px"><textarea id="bkTxt" rows="4" placeholder="Incolla qui il backup"></textarea><button class="pri" id="bkGo" style="margin-top:8px;width:100%">Ripristina backup</button></div></div>
+      <div class="row" style="margin-top:14px"><button id="switchWho">Cambia persona su questo telefono</button></div>
+      <p class="mut" style="margin-top:16px">Per installarla: in Safari tocca Condividi → “Aggiungi alla schermata Home”.</p>
+    </div>
+  </section>
+</main>
+<div class="talk" id="talk">
+  <div class="typ" id="typ"><input id="msg" placeholder="Scrivi in spagnolo" autocomplete="off"><button class="pri" id="sendT">Invia</button></div>
+  <button class="mic" id="mic" aria-label="Parla">🎙️</button>
+  <small id="micL">Tocca e parla</small>
+  <div class="row"><button id="kb" style="min-height:34px;font-size:13px">⌨️ Scrivi</button><button id="reset" style="min-height:34px;font-size:13px">↺ Ricomincia</button></div>
+</div>
+<nav class="tabs"><button data-t="oggi" class="on"><i>📖</i>Lezione</button><button data-t="rip"><i>🃏</i>Ripasso</button><button data-t="parla"><i>🎙️</i>Parla</button><button data-t="prof"><i>👤</i>Profilo</button></nav>
+<div class="toast" id="toast"></div>
+<script src="content.js"></script>
+<script>
+{
+const C=[
+["Saluti e presentazioni","Pronomi e verbo SER","hola=ciao;buenos días=buongiorno;me llamo=mi chiamo;encantado/a=piacere;¿qué tal?=come va?;hasta luego=a dopo"],
+["Numeri ed età","TENER e l'età","tengo 27 años=ho 27 anni;uno, dos, tres=uno, due, tre;diez=dieci;cien=cento;mil=mille;¿cuánto cuesta?=quanto costa?"],
+["Falsi amici e pronuncia","Pronuncia di j, g, ll, ñ, z, c","embarazada=incinta;burro=asino;salir=uscire;subir=salire;largo=lungo;guardar=conservare"],
+["Famiglia e coppia","Possessivi mi, tu, su","mi novia=la mia ragazza;mi novio=il mio ragazzo;pareja=coppia, partner;hermano=fratello;gato=gatto;padres=genitori"],
+["La giornata","Presente dei verbi in -AR","levantarse=alzarsi;desayunar=fare colazione;trabajar=lavorare;cenar=cenare;ducharse=farsi la doccia;acostarse=andare a letto"],
+["Al bar","Chiedere: quiero, me pone, ¿me das?","un cortado=un macchiato;la cuenta=il conto;zumo=succo;caña=birra piccola alla spina;barraquito=caffè tipico canario;para llevar=da asporto"],
+["Ripasso settimana 1","SER vs ESTAR","estoy cansado=sono stanco;está lejos=è lontano;es alto=è alto;estoy aquí=sono qui;está abierto=è aperto;es caro=è caro"],
+["Cercare casa","HAY e ESTÁ","alquiler=affitto;piso=appartamento;fianza=deposito cauzionale;contrato=contratto;amueblado=arredato;inmobiliaria=agenzia immobiliare"],
+["La casa","Articoli e plurali","dormitorio=camera da letto;cocina=cucina;baño=bagno;nevera=frigorifero;lavadora=lavatrice;terraza=terrazzo"],
+["Visita all'appartamento","Domande: qué, cuánto, cuándo, dónde","¿se admiten mascotas?=si accettano animali?;gastos incluidos=spese incluse;la luz=la bolletta della luce;disponible=disponibile;agua=acqua;¿cuándo puedo verlo?=quando posso vederlo?"],
+["Burocrazia","NECESITAR + infinito","empadronamiento=iscrizione al comune;cita previa=appuntamento;ayuntamiento=comune;certificado de registro=certificato di residenza UE;trámite=pratica;ventanilla=sportello"],
+["Banca e soldi","Presente dei verbi in -ER e -IR","cuenta bancaria=conto corrente;tarjeta=carta;nómina=busta paga;ingresar=versare;transferencia=bonifico;cajero=bancomat"],
+["Indicazioni","Imperativo di cortesia (usted)","gire a la derecha=giri a destra;todo recto=sempre dritto;a la izquierda=a sinistra;cerca=vicino;la guagua=l'autobus (Canarie);parada=fermata"],
+["Lo spagnolo delle Canarie","Ustedes al posto di vosotros","papas arrugadas=patate canarie;mojo=salsa canaria;¡chacho!=ehi! (canario);millo=mais;ustedes=voi;ahorita=tra poco"],
+["Cercare lavoro","Irregolari: poder, querer","entrevista=colloquio;currículum=CV;puesto=posizione;experiencia=esperienza;sueldo=stipendio;jornada completa=tempo pieno"],
+["Il colloquio","Pretérito perfecto (he trabajado)","he trabajado=ho lavorato;durante tres años=per tre anni;gestionar=gestire;atención al cliente=servizio clienti;disponibilidad=disponibilità;idiomas=lingue"],
+["Hospitality di lusso","Condizionale di cortesia","huésped=ospite d'hotel;reserva=prenotazione;¿en qué puedo ayudarle?=come posso aiutarla?;habitación=camera;conserje=concierge;me gustaría=vorrei"],
+["Automotive ed eventi","Comparativi: más, menos, tan","coche=auto;concesionario=concessionaria;prueba de conducción=test drive;maletero=bagagliaio;evento=evento;invitado=invitato"],
+["Il ristorante","Pronomi diretti lo, la, los, las","camarero=cameriere;mesa=tavolo;carta=menù;plato=piatto;jefa de sala=responsabile di sala;propina=mancia"],
+["Idraulica ed elettricità","HAY QUE + infinito","fontanero=idraulico;tubería=tubatura;grifo=rubinetto;fuga=perdita;enchufe=presa;presupuesto=preventivo"],
+["Ripasso lavoro","Ripasso dei tempi","contratar=assumere;turno=turno;autónomo=lavoratore autonomo;factura=fattura;horario=orario;cobrar=essere pagato"],
+["Natale","Pretérito indefinido regolare","Nochebuena=vigilia di Natale;Navidad=Natale;regalo=regalo;turrón=torrone;cenamos=abbiamo cenato;¡Feliz Navidad!=Buon Natale!"],
+["Sport e surf","GUSTAR: me gusta, me gustan","ola=onda;tabla de surf=tavola da surf;neopreno=muta;marea=marea;principiante=principiante;remar=remare"],
+["Pilates e palestra","Verbi riflessivi","estirarse=allungarsi;respirar=respirare;columna=colonna vertebrale;esterilla=tappetino;clase=lezione;gimnasio=palestra"],
+["Salute","DOLER: me duele","me duele=mi fa male;médico=medico;centro de salud=ambulatorio;tarjeta sanitaria=tessera sanitaria;farmacia=farmacia;receta=ricetta"],
+["Il gatto","Pronomi indiretti le, les","veterinario=veterinario;vacuna=vaccino;pienso=crocchette;arena=lettiera;pasaporte=passaporto;transportín=trasportino"],
+["Supermercato","Quantità: un kilo de, un poco de","caja=cassa;bolsa=busta;oferta=offerta;pescado=pesce;verdura=verdura;pan=pane"],
+["Ripasso del passato","Indefinido irregolare: fui, tuve, hice","fui=andai, fui;tuve=ebbi;hice=feci;dije=dissi;pude=potei;vine=venni"],
+["Telefono e WhatsApp","Futuro con IR A","llamar=chiamare;mensaje=messaggio;¿me lo repites?=me lo ripeti?;más despacio=più piano;voy a=sto per;ahora mismo=subito"],
+["Capodanno","Futuro semplice","Nochevieja=notte di San Silvestro;uvas=uva;brindar=brindare;propósito=buon proposito;año nuevo=anno nuovo;¡Feliz año!=Buon anno!"],
+["Meteo e isola","Il meteo: hace, está, hay","hace sol=c'è il sole;calima=foschia di sabbia dal Sahara;nublado=nuvoloso;playa=spiaggia;volcán=vulcano;el Teide=il Teide"],
+["Muoversi","POR vs PARA","coche de alquiler=auto a noleggio;carnet de conducir=patente;gasolinera=distributore;aparcar=parcheggiare;bono=abbonamento;tranvía=tram"],
+["Chiacchiere","Imperfetto","¿a qué te dedicas?=che lavoro fai?;¿desde cuándo?=da quando?;me mudé=mi sono trasferito;antes vivía=prima vivevo;¡qué guay!=che figo!;vale=ok"],
+["Problemi e reclami","Congiuntivo: quiero que...","no funciona=non funziona;avería=guasto;reclamación=reclamo;arreglar=riparare;casero=padrone di casa;urgente=urgente"],
+["Emozioni","Aggettivi con SER ed ESTAR","contento=contento;agobiado=stressato;ilusionado=emozionato;echar de menos=sentire la mancanza;tranquilo=tranquillo;nervioso=nervoso"],
+["Simulazione di colloquio","Ripasso generale","punto fuerte=punto di forza;punto débil=punto debole;incorporarme=iniziare a lavorare;trabajo en equipo=lavoro di squadra;me encanta=adoro;¿cuándo empiezo?=quando comincio?"],
+["In viaggio","Ripasso del passato","vuelo=volo;equipaje=bagaglio;aeropuerto=aeroporto;embarque=imbarco;facturar=imbarcare il bagaglio;llegada=arrivo"],
+["¡Llegamos!","Tutto insieme","por fin=finalmente;nueva vida=nuova vita;vecino=vicino di casa;¿me ayudas?=mi aiuti?;bienvenidos=benvenuti;poco a poco=piano piano"]];
+// percorso di grammatica per chi parte da A2 in su
+const G2=["SER ed ESTAR: tutti gli usi","Date, orari e prezzi","Accento tonico e accenti scritti","Possessivi tonici: mío, tuyo, suyo","Riflessivi al passato","Ordinare con il condizionale","Aggettivi che cambiano senso con SER/ESTAR","Comparativi e superlativi","Preposizioni di luogo","Domande indirette","TENER QUE, HAY QUE, DEBER","Pretérito perfecto vs indefinido","Imperativo affermativo e negativo","Ustedes, seseo e spagnolo canario","Indefinido vs imperfecto","LLEVAR + gerundio, DESDE HACE","Cortesia formale con usted e condizionale","Pronomi doppi: se lo, me la","Pronomi con l'imperativo: tráigamelo","Congiuntivo presente: le forme","Congiuntivo con desideri: quiero que","Trapassato: había hecho","GUSTAR, ENCANTAR, INTERESAR, DOLER","ESTAR + gerundio e perifrasi","Consigli: te recomiendo que + congiuntivo","POR vs PARA avanzato","SE impersonale e passivo","Indefiniti irregolari","Discorso indiretto","Futuro e probabilità","Congiuntivo dopo CUANDO","Connettori: aunque, sin embargo, por eso","Raccontare: imperfecto e indefinido insieme","Espressioni impersonali + congiuntivo","Cambiamenti: ponerse, volverse, quedarse","Periodo ipotetico: si tuviera...","Congiuntivo imperfetto","Ripasso generale B1"];
+const D=C.map((c,i)=>({n:i+1,t:c[0],g:c[1],g2:G2[i],w:c[2].split(';').map(p=>{const k=p.indexOf('=');return{es:p.slice(0,k),it:p.slice(k+1)}})}));
+// test di livello: [domanda, opzioni, indice giusto]
+const T=[
+["Yo ___ italiano.",["soy","estoy","tengo","es"],0],["¿Cómo te ___?",["llamas","llama","llamo","nombre"],0],["Tengo 28 ___.",["años","anos","edad","viejos"],0],
+["¿Dónde ___ el baño?",["está","es","hay","son"],0],["Nosotros ___ en Italia.",["vivimos","vivemos","viven","vivo"],0],["Ella ___ un gato.",["tiene","tene","tienes","hay"],0],
+["Ayer ___ al cine.",["fui","iba","voy","he ido"],0],["Me ___ mucho los gatos.",["gustan","gusta","gustas","gusto"],0],["Hoy ___ trabajado mucho.",["he","ha","hay","soy"],0],
+["Cuando era niño, ___ en Roma.",["vivía","viví","vivo","viviré"],0],["Este regalo es ___ ti.",["para","por","a","de"],0],["Mañana ___ a llover.",["va","voy","vamos","iba"],0],["¿Ya ___ el pan? —Sí, lo compré.",["has comprado","compras","comprarás","comprando"],0],
+["Espero que ___ buen tiempo.",["haga","hace","hará","hacía"],0],["Si tuviera dinero, ___ una casa.",["compraría","compraré","compro","compre"],0],["No creo que ___ razón.",["tenga","tiene","tendrá","tenía"],0],
+["Llevo tres años ___ español.",["estudiando","estudiar","estudiado","estudio"],0],["Cuando ___ a Tenerife, te llamaré.",["llegue","llego","llegaré","llegaba"],0],["Se me ___ las llaves en casa.",["olvidaron","olvidó","olvidé","olvidaste"],0],["Ojalá ___ venir mañana.",["puedas","puedes","podrás","podías"],0]];
+const LV={A0:['Principiante assoluto','Si parte da zero: frasi brevissime, solo presente.'],A1:['Base','Conosci le basi: consolidiamo presente e frasi utili.'],A2:['Elementare','Te la cavi: passato, pronomi e conversazioni più lunghe.'],B1:['Intermedio','Buona base: congiuntivo, periodo ipotetico, conversazione naturale.']};
+const LVAI={A0:"principiante assoluto (A0): frasi di massimo 8 parole, solo presente, parole molto comuni; se lo studente parla in italiano aiutalo a dirlo in spagnolo",A1:"livello A1: frasi brevi e chiare, presente e futuro con IR A",A2:"livello A2: frasi semplici ma naturali, usa anche il passato (indefinido e perfecto)",B1:"livello B1: conversazione naturale a velocità normale, tutti i tempi compreso il congiuntivo, qualche espressione idiomatica"};
+// ================= UTILITÀ =================
+const parse=s=>s.split(';').map(p=>{const k=p.indexOf('=');return{es:p.slice(0,k).trim(),it:p.slice(k+1).trim()}});
+D.forEach((d,i)=>{const x=(window.X||[])[i];d.w=d.w.concat(x?parse(x[0]):[]);d.f=x?parse(x[1]):[]});
+const N=D.length,$=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[¿?¡!.,;:"'()]/g,'').replace(/\s+/g,' ').trim();
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const td=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const START=new Date(2026,11,2),TRIP=new Date(2027,0,9);
+const todayN=Math.min(N,Math.max(1,Math.round((td()-START)/864e5)+1));
+const left=Math.max(0,Math.round((TRIP-td())/864e5));
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('Memoria piena: fai un backup')}}};
+const blank=()=>({done:[],box:{},days:[],xp:0,level:null,extra:{},sess:{},dlg:{}});
+const NAME={andrea:'Andrea',patti:'Patti'};
+const P={andrea:Object.assign(blank(),ls.get('es-andrea')),patti:Object.assign(blank(),ls.get('es-patti'))};
+const CFG=Object.assign({key:'',model:'',models:[],rate:.9},ls.get('es-cfg'));
+let who=ls.get('es-who'),day=todayN,cur='oggi',openStep=null;
+const me=()=>P[who||'andrea'],lvl=()=>me().level||'A0',adv=()=>['A2','B1'].includes(me().level);
+const S=()=>me().sess[day]||(me().sess[day]={});
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2200)}
+function touch(){const t=ymd(td());if(!me().days.includes(t))me().days.push(t)}
+function save(xp=0){me().xp+=xp;touch();ls.set('es-'+who,me());renderTop()}
+const saveCfg=()=>ls.set('es-cfg',CFG);
+function streak(p){const s=new Set(p.days);let d=td(),n=0;if(!s.has(ymd(d)))d=new Date(d.getFullYear(),d.getMonth(),d.getDate()-1);while(s.has(ymd(d))){n++;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()-1)}return n}
+const todayWords=()=>D[day-1].w.concat(me().extra[day]||[]);
+const other=()=>who==='patti'?'Andrea':'Patti';
+const pers=f=>({es:f.es.replace('llamo Andrea','llamo '+NAME[who]).replace('con Patti','con '+other()),it:f.it.replace('chiamo Andrea','chiamo '+NAME[who]).replace('con Patti','con '+other())});
+const fr=d=>D[d-1].f.map(pers);
+// ================= VOCE (sintesi del telefono: gratis e offline) =================
+let vA=null,vB=null;
+function pickVoice(){try{const vs=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang));const es=vs.filter(v=>/es[-_]ES/i.test(v.lang));const pool=es.length?es:vs;
+  const good=v=>/enhanced|premium|mejorad/i.test(v.name+v.voiceURI);vA=pool.find(good)||pool.find(v=>/m[oó]nica|marisol/i.test(v.name))||pool[0]||null;vB=pool.find(v=>v!==vA&&/jorge|diego|juan|carlos|enrique/i.test(v.name))||pool.find(v=>v!==vA)||vA}catch(e){}}
+try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
+let seqId=0;
+function say(t,o={}){return new Promise(res=>{try{const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';const v=o.b?vB:vA;if(v)u.voice=v;u.rate=CFG.rate;if(o.b&&vB===vA)u.pitch=.8;u.onend=u.onerror=()=>res();speechSynthesis.speak(u);setTimeout(res,Math.max(4000,t.length*160/CFG.rate))}catch(e){res()}})}
+function speak(t){seqId++;try{speechSynthesis.cancel()}catch(e){}return say(t)}
+async function speakSeq(items,gap,onStep){const id=++seqId;try{speechSynthesis.cancel()}catch(e){}
+  for(let i=0;i<items.length;i++){if(id!==seqId)return false;onStep&&onStep(i);await say(items[i].t,{b:items[i].b});if(id!==seqId)return false;await new Promise(r=>setTimeout(r,gap))}onStep&&onStep(-1);return true}
+const stopSeq=()=>{seqId++;try{speechSynthesis.cancel()}catch(e){}};
+let unlocked=false;function unlock(){if(unlocked)return;unlocked=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}
+document.addEventListener('touchend',unlock,{once:true});document.addEventListener('click',unlock,{once:true});
+// ================= AI GRATUITA: Google Gemini =================
+const API='https://generativelanguage.googleapis.com/v1beta/';
+function rank(n){if(n==='gemini-flash-latest')return -100;if(n==='gemini-flash-lite-latest')return -99;let s=/preview/.test(n)?40:0;s+=/lite/.test(n)?5:0;const v=parseFloat((n.match(/gemini-(\d+(\.\d+)?)/)||[])[1]||0);return s-v}
+async function discover(key){const r=await fetch(API+'models?pageSize=200',{headers:{'x-goog-api-key':key}});const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw{msg:(j.error&&j.error.message)||('Errore '+r.status)};
+  return (j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/','')).filter(n=>/flash/.test(n)&&!/image|tts|live|audio|embed|exp|computer|robot|native|8b/.test(n)).sort((a,b)=>rank(a)-rank(b))}
+function parseJ(t){try{return JSON.parse(t)}catch(e){const m=String(t).match(/[\[{][\s\S]*[\]}]/);if(m)try{return JSON.parse(m[0])}catch(e2){}}return null}
+async function ai(system,contents,json=true){
+  if(!CFG.key)throw{msg:'nokey'};
+  const order=[...new Set([CFG.model,...CFG.models,'gemini-flash-latest','gemini-flash-lite-latest'].filter(Boolean))].slice(0,5);let last={msg:'Errore'};
+  for(const m of order){
+    const body={contents,systemInstruction:{parts:[{text:system}]},generationConfig:{temperature:.8}};if(json)body.generationConfig.responseMimeType='application/json';
+    let r;try{r=await fetch(API+'models/'+m+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':CFG.key},body:JSON.stringify(body)})}catch(e){throw{msg:'Nessuna connessione a internet'}}
+    if(r.ok){const j=await r.json();const t=((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
+      if(m!==CFG.model){CFG.model=m;saveCfg();fillModels()}const v=json?parseJ(t):t;if(json&&!v){last={msg:'Risposta non valida, riprova'};continue}return v}
+    const e=await r.json().catch(()=>({}));last={status:r.status,msg:(e.error&&e.error.message)||('Errore '+r.status)};
+    if((r.status===400&&/api key|API_KEY/i.test(last.msg))||r.status===401||r.status===403)break}
+  if(last.status===429)last.msg='Limite gratuito raggiunto per ora: riprova tra un minuto (o domani).';
+  throw last}
+const u=t=>({role:'user',parts:[{text:t}]});
+function aiErr(e){if(e&&e.msg==='nokey'){toast('Prima inserisci la chiave AI gratuita nel Profilo');go('prof');setTimeout(()=>$('keyBox').scrollIntoView({behavior:'smooth'}),100);return ''}return (e&&e.msg)||'Errore AI'}
+const ME=()=>`Lo studente si chiama ${NAME[who]}, è italiano e si trasferisce a Tenerife a gennaio 2027 con la compagna/il compagno e il gatto. Il suo livello è ${LVAI[lvl()]}.`;
+// ================= HERO =================
+function renderTop(){
+  $('whoBtn').textContent=(NAME[who]||'—')+' · '+(me().level||'?');
+  $('cd').innerHTML=left>0?`Faltan <b>${left}</b> días`:'<b>¡Bienvenidos!</b>';
+  const st=streak(me());$('sub').textContent=`${me().done.length}/${N} sessioni · serie di ${st} ${st===1?'giorno':'giorni'} · ${me().xp} XP`;drawWave()}
+const svg=$('wave');
+function drawWave(){const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const pad=16,y=i=>H*.45+Math.sin(i/(N-1)*Math.PI*3)*H*.22,x=i=>pad+i*(W-2*pad)/(N-1);
+  let d='';for(let i=0;i<N;i++)d+=(i?'L':'M')+x(i).toFixed(1)+' '+y(i).toFixed(1);
+  const done=new Set(me().done),r=W<500?4:6;
+  let s=`<path d="${d}" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="2" stroke-dasharray="4 5"/>`;
+  D.forEach((l,i)=>{const cx=x(i),cy=y(i),part=me().sess[l.n]&&!done.has(l.n)&&Object.keys(me().sess[l.n]).length;s+=`<g class="dot" data-d="${l.n}"><circle cx="${cx}" cy="${cy}" r="${r+7}" fill="transparent"/>`+(l.n===day?`<circle cx="${cx}" cy="${cy}" r="${r+4}" fill="none" stroke="#fff" stroke-width="2"/>`:'')+`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${done.has(l.n)?'#ffbf2e':part?'#ffe39a':l.n<=todayN?'rgba(255,255,255,.6)':'rgba(255,255,255,.2)'}"/></g>`});
+  s+=`<text x="${pad}" y="${H-6}" fill="#fff" opacity=".8" font-size="12">Italia</text><text x="${W-pad}" y="${H-6}" fill="#ffbf2e" font-size="12" font-weight="700" text-anchor="end">Tenerife · 9 gen</text>`;svg.innerHTML=s}
+const ro=new ResizeObserver(drawWave);ro.observe(svg);
+svg.addEventListener('click',e=>{const g=e.target.closest('.dot');if(g){day=+g.dataset.d;openStep=null;go('oggi');renderDay()}});
+// ================= SESSIONE A TAPPE =================
+const STEPS=[
+ {k:'rip',ic:'🔁',t:'Riscaldamento',min:5,d:'10 flashcard dei giorni passati',need:10},
+ {k:'par',ic:'📚',t:'Parole nuove',min:10,d:'12+ parole: ascolta, ripeti, poi quiz'},
+ {k:'fra',ic:'💬',t:'Frasi utili',min:10,d:'5 frasi da usare subito: ascolta e ricostruisci'},
+ {k:'gra',ic:'🧠',t:'Grammatica',min:10,d:'spiegazione ed esercizi con l\'AI'},
+ {k:'asc',ic:'🎧',t:'Ascolto',min:10,d:'un dialogo sul tema del giorno + domande'},
+ {k:'voz',ic:'🎙️',t:'Missione a voce',min:10,d:'conversazione con l\'AI usando le parole di oggi',need:6},
+ {k:'det',ic:'✍️',t:'Dettato',min:5,d:'ascolta e scrivi 5 frasi'}];
+const isDone=k=>{const s=S(),st=STEPS.find(x=>x.k===k);return st.need?(s[k]||0)>=st.need:!!s[k]};
+function mark(k,v){const s=S(),was=isDone(k);s[k]=v===undefined?true:v;if(!was&&isDone(k)){save(10);toast('Tappa completata! +10 XP');checkDay()}else save();updHeads()}
+function updHeads(){const n=STEPS.filter(s=>isDone(s.k)).length;$('sessN').textContent=`${n}/${STEPS.length} tappe`;$('sessBar').style.width=n/STEPS.length*100+'%';
+  STEPS.forEach(s=>{const el=document.querySelector(`.step[data-k="${s.k}"]`);if(!el)return;const ok=isDone(s.k),c=S()[s.k]||0;el.classList.toggle('ok',ok);el.querySelector('.ic').textContent=ok?'✓':s.ic;el.querySelector('.st').textContent=ok?'Fatto':s.need&&c?c+'/'+s.need:s.min+' min'});renderBanner()}
+function renderBanner(){$('doneBanner').innerHTML=me().done.includes(day)?`<div class="done-b"><h3>¡Día completado!</h3><p>Le parole e le frasi di oggi sono nel Ripasso libero.</p>${day<N?'<button class="pri" id="nextDay">Vai al giorno '+(day+1)+'</button>':''}</div>`:'';
+  const nd=$('nextDay');if(nd)nd.onclick=()=>{day++;openStep=null;renderDay();window.scrollTo(0,0)}}
+function checkDay(){const p=me();if(p.done.includes(day)||!STEPS.every(s=>isDone(s.k)))return;p.done.push(day);
+  todayWords().concat(fr(day)).forEach(w=>{if(!p.box[w.es])p.box[w.es]=1});save(50);toast('¡Día completado! +50 XP')}
+let hideIt=false;
+function renderDay(){
+  const l=D[day-1];$('lvlCall').hidden=!!me().level;
+  $('dt').textContent=`Día ${day} · ${l.t}`;$('dg').textContent=adv()?l.g2:l.g;
+  const dt=new Date(2026,11,1+day);$('dd').textContent=dt.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})+(day===todayN?' · oggi':'');
+  $('prev').disabled=day===1;$('next').disabled=day===N;renderSteps();drawWave()}
+function renderSteps(){const n=STEPS.filter(s=>isDone(s.k)).length;$('sessN').textContent=`${n}/${STEPS.length} tappe`;$('sessBar').style.width=n/STEPS.length*100+'%';
+  $('steps').innerHTML=STEPS.map(s=>{const ok=isDone(s.k),c=S()[s.k]||0;return `<div class="step${ok?' ok':''}${openStep===s.k?' open':''}" data-k="${s.k}"><button class="sh"><span class="ic">${ok?'✓':s.ic}</span><span class="tt"><b>${s.t}</b><small>${s.d}</small></span><span class="st">${ok?'Fatto':s.need&&c?c+'/'+s.need:s.min+' min'}</span></button><div class="sb" id="sb-${s.k}"${openStep===s.k?'':' hidden'}></div></div>`}).join('');
+  if(openStep)BODY[openStep]($('sb-'+openStep));renderBanner()}
+$('steps').addEventListener('click',e=>{const h=e.target.closest('.sh');if(!h)return;const k=h.parentNode.dataset.k;stopSeq();openStep=openStep===k?null:k;renderSteps();if(openStep)setTimeout(()=>h.scrollIntoView({behavior:'smooth',block:'start'}),50)});
+$('prev').onclick=()=>{day--;openStep=null;renderDay()};$('next').onclick=()=>{day++;openStep=null;renderDay()};
+$('goTest').onclick=()=>{go('prof');startTest()};$('setA0').onclick=()=>{me().level='A0';save();renderAll();toast('Livello: principiante assoluto')};
+const wcard=(w,i,k)=>`<div class="w"><div><strong>${esc(w.es)}</strong><span${hideIt?' style="filter:blur(6px)"':''}>${esc(w.it)}</span></div><button class="spk" data-k="${k}" data-i="${i}" aria-label="Ascolta">🔊</button></div>`;
+// ---- generic flashcard per il riscaldamento ----
+const BODY={};
+BODY.rip=b=>{const p=me(),prev=D.filter(l=>l.n<day).flatMap(l=>l.w.concat(p.extra[l.n]||[],fr(l.n)));let pool=prev.filter(w=>p.box[w.es]);if(pool.length<5)pool=prev.length?prev:D[day-1].w.slice(0,6);
+  let c=null,sh=false;const draw=()=>{const s=S().rip||0;b.innerHTML=`<p class="mut">${day===1?'Primo giorno: ripassiamo le parole base di oggi.':'Parole e frasi dei giorni passati, prima le più deboli.'} (${Math.min(s,10)}/10)</p><div class="flash" id="rf"><div><h3>${esc(c.es)}</h3><p>${sh?esc(c.it):''}</p>${sh?'':'<small style="opacity:.7">tocca per vedere la traduzione</small>'}</div></div><div class="row"><button id="rN">✗ Non lo sapevo</button><button class="pri" id="rY">✓ Lo sapevo</button></div>`;
+    $('rf').onclick=()=>{sh=true;draw();speak(c.es)};$('rY').onclick=()=>g(true);$('rN').onclick=()=>g(false)};
+  const pick=()=>{const wt=pool.map(w=>Math.pow(2,5-(p.box[w.es]||1)));let r=Math.random()*wt.reduce((a,x)=>a+x,0),i=0;while(i<pool.length-1&&r>wt[i]){r-=wt[i];i++}c=pool[i]===c&&pool.length>1?pool[(i+1)%pool.length]:pool[i];sh=false;draw()};
+  const g=ok=>{if(p.box[c.es])p.box[c.es]=ok?Math.min(5,p.box[c.es]+1):1;mark('rip',(S().rip||0)+1);if(!isDone('rip'))pick();else b.innerHTML='<p class="r ok">✓ Riscaldamento fatto. Apri la tappa successiva.</p>'};
+  if(isDone('rip'))b.innerHTML='<p class="r ok">✓ Fatto. Puoi rifarlo dal Ripasso libero.</p>';else pick()};
+// ---- parole + quiz ----
+BODY.par=b=>{const ws=todayWords(),ex=me().extra[day];
+  b.innerHTML=`<div class="row"><button id="pPlay">▶ Ascolta e ripeti</button><button id="pHide">${hideIt?'Mostra':'Nascondi'} italiano</button></div><p class="mut">Ascolta ogni parola e ripetila ad alta voce nella pausa.</p><div class="words" id="pW">${ws.map((w,i)=>wcard(w,i,'w')).join('')}</div>${adv()&&!ex?`<button id="mkExtra" style="width:100%">＋ 8 parole extra per il livello ${esc(me().level)} (AI)</button>`:''}<div id="pQ" class="box"><h3>Quiz</h3><p class="mut" style="margin:0 0 10px">${ws.length} domande: scegli la parola spagnola giusta.</p><button class="pri" id="pGo" style="width:100%">Inizia il quiz</button></div>`;
+  $('pW').onclick=e=>{const s=e.target.closest('.spk');if(s)speak(ws[s.dataset.i].es)};
+  $('pHide').onclick=()=>{hideIt=!hideIt;BODY.par(b)};
+  $('pPlay').onclick=async()=>{const bt=$('pPlay');if(bt.dataset.on){stopSeq();bt.dataset.on='';bt.textContent='▶ Ascolta e ripeti';return}bt.dataset.on=1;bt.textContent='■ Ferma';
+    const cards=[...$('pW').children];await speakSeq(ws.map(w=>({t:w.es})),2200,i=>cards.forEach((c,j)=>c.style.outline=j===i?'2px solid var(--sun)':''));if($('pPlay')){$('pPlay').dataset.on='';$('pPlay').textContent='▶ Ascolta e ripeti'}};
+  const mk=$('mkExtra');if(mk)mk.onclick=async()=>{mk.disabled=true;mk.textContent='Preparo le parole…';const l=D[day-1];
+    try{const r=await ai(ME(),[u(`Tema della lezione: "${l.t}". Parole già studiate: ${l.w.map(w=>w.es).join(', ')}. Dammi 8 parole o espressioni spagnole NUOVE e utili su questo tema, adatte al livello ${lvl()}, utili per vivere e lavorare a Tenerife. JSON: {"words":[{"es":"...","it":"traduzione italiana"}]}`)]);
+      const w=(r&&r.words||[]).filter(x=>x&&x.es&&x.it).slice(0,10).map(x=>({es:String(x.es),it:String(x.it)}));if(!w.length)throw{msg:'Nessuna parola ricevuta'};me().extra[day]=w;save();BODY.par(b)}
+    catch(e){const m=aiErr(e);mk.disabled=false;mk.textContent='Riprova: parole extra';if(m)toast(m)}};
+  $('pGo').onclick=()=>{const qs=shuf(ws);let i=0,ok=0;const q=$('pQ');
+    const show=()=>{if(i>=qs.length){q.innerHTML=`<h3>Risultato: ${ok}/${qs.length}</h3><p>${ok>=qs.length*.8?'¡Excelente!':'Ripassa le parole sbagliate e riprova quando vuoi.'}</p><button id="pAgain">Rifai il quiz</button>`;$('pAgain').onclick=()=>BODY.par(b);save(ok);mark('par');return}
+      const w=qs[i],opts=shuf([w,...shuf(ws.filter(x=>x!==w)).slice(0,3)]);
+      q.innerHTML=`<p class="mut">Domanda ${i+1}/${qs.length}</p><div class="prog"><i style="width:${i/qs.length*100}%"></i></div><div class="q">${esc(w.it)}</div><div class="opts">${opts.map((o,j)=>`<button data-j="${j}">${esc(o.es)}</button>`).join('')}</div>`;
+      q.querySelector('.opts').onclick=e=>{const bt=e.target.closest('button');if(!bt||q.dataset.lock)return;q.dataset.lock=1;const good=opts[bt.dataset.j]===w;if(good)ok++;bt.classList.add(good?'ok':'bad');
+        if(!good)[...q.querySelectorAll('.opts button')].find(x=>opts[x.dataset.j]===w).classList.add('ok');speak(w.es);setTimeout(()=>{q.dataset.lock='';i++;show()},good?900:1800)}};show()}};
+// ---- frasi + ricostruzione ----
+BODY.fra=b=>{const fs=fr(day);
+  b.innerHTML=`<div class="row"><button id="fPlay">▶ Ascolta tutte (con pausa per ripetere)</button></div><div class="words" id="fW" style="grid-template-columns:1fr">${fs.map((w,i)=>wcard(w,i,'f')).join('')}</div><div class="box" id="fB"><h3>Ricostruisci le frasi</h3><p class="mut" style="margin:0 0 10px">Tocca le parole nell'ordine giusto. Ascolti la frase solo dopo aver controllato.</p><button class="pri" id="fGo" style="width:100%">Inizia</button></div>`;
+  $('fW').onclick=e=>{const s=e.target.closest('.spk');if(s)speak(fs[s.dataset.i].es)};
+  $('fPlay').onclick=()=>speakSeq(fs.flatMap(f=>[{t:f.es},{t:f.es}]),2500);
+  $('fGo').onclick=()=>{let i=0,ok=0;const B=$('fB');
+    const show=()=>{if(i>=fs.length){B.innerHTML=`<h3>${ok}/${fs.length} frasi perfette</h3><button id="fAgain">Rifai</button>`;$('fAgain').onclick=()=>BODY.fra(b);save(ok*2);mark('fra');return}
+      const f=fs[i],tok=f.es.split(' ');let pool=shuf(tok.map((t,j)=>({t,j}))),ans=[];
+      const draw=()=>{B.innerHTML=`<p class="mut">Frase ${i+1}/${fs.length}</p><div class="q" style="font-size:18px">${esc(f.it)}</div><div class="chips ans" id="cA">${ans.map((c,j)=>`<button data-j="${j}">${esc(c.t)}</button>`).join('')}</div><div class="chips" id="cP">${pool.map((c,j)=>`<button data-j="${j}">${esc(c.t)}</button>`).join('')}</div><div class="r" id="cR"></div><div class="row" style="margin-top:8px"><button class="pri" id="cK"${pool.length?' disabled':''}>Controlla</button></div>`;
+        $('cP').onclick=e=>{const x=e.target.closest('button');if(!x)return;ans.push(pool.splice(+x.dataset.j,1)[0]);draw()};
+        $('cA').onclick=e=>{const x=e.target.closest('button');if(!x)return;pool.push(ans.splice(+x.dataset.j,1)[0]);draw()};
+        $('cK').onclick=()=>{const good=norm(ans.map(a=>a.t).join(' '))===norm(f.es);if(good)ok++;const r=$('cR');r.className='r '+(good?'ok':'bad');r.textContent=good?'✓ Perfetto!':'✗ Corretto: '+f.es;speak(f.es);$('cK').textContent='Avanti →';$('cK').onclick=()=>{i++;show()}}};draw()};show()}};
+// ---- grammatica ----
+BODY.gra=b=>{const l=D[day-1],g=adv()?l.g2:l.g;
+  b.innerHTML=`<p class="mut">Argomento: <b>${esc(g)}</b></p><div class="row"><button class="pri" id="gE">Spiegami la grammatica</button><button class="pri" id="gX">Esercizi</button></div><div class="box" id="gB" hidden></div>`;
+  const B=$('gB');
+  $('gE').onclick=async()=>{B.hidden=false;B.innerHTML='<h3>'+esc(g)+'</h3><div class="ai" id="aiTxt">Sto preparando la spiegazione…</div>';
+    try{const r=await ai(ME(),[u(`Spiega in italiano il punto di grammatica spagnola "${g}" in modo adatto al livello ${lvl()} (massimo ${adv()?250:180} parole). Confrontalo con l'italiano e segnala le trappole tipiche per un italiano. Poi dai 5 esempi legati al tema "${l.t}", ognuno su una riga nel formato "spagnolo — italiano". Testo semplice, senza markdown né asterischi.`)],false);$('aiTxt').textContent=r}
+    catch(e){$('aiTxt').textContent=aiErr(e)||'Serve la chiave AI.'}};
+  $('gX').onclick=async()=>{B.hidden=false;B.innerHTML='<p>Preparo gli esercizi…</p>';
+    try{const r=await ai(ME(),[u(`Crea 8 esercizi di completamento in spagnolo sul punto "${g}", difficoltà ${lvl()}, usando quando possibile queste parole: ${todayWords().map(w=>w.es).join(', ')}. Ogni frase ha UN solo spazio "___" e tra parentesi un indizio (il verbo all'infinito o la parola in italiano). JSON: {"ex":[{"q":"frase con ___ (indizio)","a":"risposta esatta","alt":["altre risposte accettabili"],"it":"traduzione italiana della frase completa","why":"spiegazione in italiano in max 12 parole"}]}`)]);
+      const ex=(r&&Array.isArray(r.ex)?r.ex:[]).slice(0,10);if(!ex.length)throw{msg:'Esercizi non ricevuti, riprova'};
+      B.innerHTML='<h3>Completa le frasi</h3>'+ex.map((x,i)=>`<div class="ex"><div>${i+1}. ${esc(x.q)}</div><input data-i="${i}" aria-label="Risposta ${i+1}" autocapitalize="off" autocorrect="off" spellcheck="false"><div class="r" id="r${i}"></div></div>`).join('')+'<div class="row" style="margin-top:12px"><button class="pri" id="chk">Correggi</button><button id="moreEx">Altri esercizi</button></div>';
+      $('moreEx').onclick=()=>$('gX').click();
+      $('chk').onclick=()=>{let ok=0;ex.forEach((x,i)=>{const v=norm(B.querySelector(`input[data-i="${i}"]`).value),good=[x.a].concat(x.alt||[]).some(a=>norm(a)===v),el=$('r'+i);if(good)ok++;el.className='r '+(good?'ok':'bad');el.textContent=(good?'✓ ':'✗ Era: '+x.a+' · ')+(x.why||x.it||'')});
+        save(ok*2);toast(`${ok}/${ex.length} giuste`);$('chk').disabled=true;mark('gra')}}
+    catch(e){B.innerHTML='<p>'+esc(aiErr(e)||'Serve la chiave AI.')+'</p>'}}};
+// ---- ascolto ----
+BODY.asc=b=>{const d=me().dlg[day];
+  if(!d){b.innerHTML=`<p class="mut">L'AI scrive un dialogo sul tema “${esc(D[day-1].t)}” al tuo livello. Prima lo ascolti senza leggere, poi rispondi alle domande.</p><button class="pri" id="aGen" style="width:100%">Crea il dialogo del giorno</button>`;
+    $('aGen').onclick=async()=>{const bt=$('aGen');bt.disabled=true;bt.textContent='Scrivo il dialogo…';
+      try{const r=await ai(ME(),[u(`Scrivi un dialogo realistico in spagnolo di Spagna (contesto: Tenerife) sul tema "${D[day-1].t}", livello ${lvl()}, ${adv()?'12-14':'8-10'} battute alternate tra due persone (A e B). Usa molte di queste parole: ${todayWords().concat(fr(day)).map(w=>w.es).join(', ')}. Poi 5 domande di comprensione a scelta multipla ${adv()?'in spagnolo':'in italiano'} con 3 opzioni. JSON: {"title":"titolo breve in spagnolo","lines":[{"s":"A","name":"nome","es":"battuta","it":"traduzione"}],"qs":[{"q":"domanda","o":["opzione1","opzione2","opzione3"],"a":0}]}`)]);
+        if(!r||!Array.isArray(r.lines)||!r.lines.length)throw{msg:'Dialogo non ricevuto, riprova'};me().dlg[day]=r;save();BODY.asc(b)}
+      catch(e){const m=aiErr(e);bt.disabled=false;bt.textContent='Riprova';if(m)toast(m)}};return}
+  const lines=d.lines.filter(x=>x&&x.es);let blur=true;
+  b.innerHTML=`<h3 style="font-size:19px">${esc(d.title||'Diálogo')}</h3><div class="row" style="margin-top:8px"><button class="pri" id="aPlay">▶ Ascolta</button><button id="aSlow">🐢 Lento</button><button id="aTxt">Mostra testo</button></div><div class="dl blur" id="aL">${lines.map((x,i)=>`<p class="${x.s==='B'?'B':'A'}" data-i="${i}"><b>${esc(x.name||x.s)}:</b> <span>${esc(x.es)}</span><small hidden>${esc(x.it)}</small></p>`).join('')}</div><div class="box" id="aQ"></div><button id="aNew" style="margin-top:10px;width:100%">↺ Nuovo dialogo</button>`;
+  const L=$('aL'),ps=[...L.children];
+  const play=async rate=>{const old=CFG.rate;if(rate)CFG.rate=rate;await speakSeq(lines.map(x=>({t:x.es,b:x.s==='B'})),500,i=>ps.forEach((p,j)=>p.classList.toggle('now',j===i)));CFG.rate=old};
+  $('aPlay').onclick=()=>play();$('aSlow').onclick=()=>play(.7);
+  $('aTxt').onclick=()=>{blur=!blur;L.classList.toggle('blur',blur);ps.forEach(p=>p.querySelector('small').hidden=blur);$('aTxt').textContent=blur?'Mostra testo':'Nascondi testo'};
+  L.onclick=e=>{const p=e.target.closest('p');if(p&&!blur)speak(lines[p.dataset.i].es)};
+  $('aNew').onclick=()=>{delete me().dlg[day];save();BODY.asc(b)};
+  const qs=(d.qs||[]).filter(q=>q&&q.q&&Array.isArray(q.o));let i=0,ok=0;const Q=$('aQ');
+  const show=()=>{if(i>=qs.length){Q.innerHTML=`<h3>Comprensione: ${ok}/${qs.length}</h3><p class="mut">Ora apri il testo e rileggi le battute che non avevi capito.</p>`;save(ok*2);mark('asc');return}
+    const q=qs[i];Q.innerHTML=`<p class="mut">Domanda ${i+1}/${qs.length}</p><div class="q" style="font-size:18px">${esc(q.q)}</div><div class="opts">${q.o.map((o,j)=>`<button data-j="${j}">${esc(o)}</button>`).join('')}</div>`;
+    Q.querySelector('.opts').onclick=e=>{const bt=e.target.closest('button');if(!bt||Q.dataset.lock)return;Q.dataset.lock=1;const good=+bt.dataset.j===+q.a;if(good)ok++;bt.classList.add(good?'ok':'bad');const right=Q.querySelector(`.opts button[data-j="${+q.a}"]`);if(right)right.classList.add('ok');setTimeout(()=>{Q.dataset.lock='';i++;show()},1300)}};
+  if(qs.length)show();else{Q.innerHTML='<button id="aOk">Ho ascoltato e capito ✓</button>';$('aOk').onclick=()=>{mark('asc');Q.innerHTML=''}}};
+// ---- missione a voce ----
+BODY.voz=b=>{const c=S().voz||0;b.innerHTML=`<p>Una conversazione con l'AI sul tema <b>${esc(D[day-1].t)}</b>. Cerca di usare le parole e le frasi di oggi; l'AI ti corregge dopo ogni risposta.</p><p class="mut">Obiettivo: almeno 6 tuoi interventi (${Math.min(c,6)}/6).</p><button class="pri" id="vGo" style="width:100%">🎙️ ${c?'Continua':'Inizia'} la missione</button>`;
+  $('vGo').onclick=()=>{sc=0;go('parla');renderScen();if(!hist.length||histSc!==0||histDay!==day)resetChat()}};
+// ---- dettato ----
+BODY.det=b=>{const fs=fr(day);let i=0,ok=0;
+  const show=()=>{if(i>=fs.length){b.innerHTML=`<h3 style="font-size:19px">Dettato: ${ok}/${fs.length} perfette</h3><button id="dAgain">Rifai</button>`;$('dAgain').onclick=()=>BODY.det(b);save(ok*2);mark('det');return}
+    const f=fs[i];b.innerHTML=`<p class="mut">Frase ${i+1}/${fs.length}: ascolta e scrivi in spagnolo (gli accenti non contano).</p><div class="row"><button class="pri" id="dP">🔊 Ascolta</button><button id="dS">🐢 Lento</button></div><input id="dI" style="margin-top:10px" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Scrivi quello che senti"><div class="r" id="dR" style="margin-top:6px"></div><div class="row" style="margin-top:8px"><button class="sun" id="dK">Controlla</button></div>`;
+    $('dP').onclick=()=>speak(f.es);$('dS').onclick=()=>{const o=CFG.rate;CFG.rate=.65;speak(f.es);CFG.rate=o};setTimeout(()=>speak(f.es),300);
+    $('dK').onclick=()=>{const good=norm($('dI').value)===norm(f.es);if(good)ok++;const r=$('dR');r.className='r '+(good?'ok':'bad');r.textContent=(good?'✓ Perfetto! ':'✗ Era: '+f.es+' · ')+f.it;$('dK').textContent='Avanti →';$('dK').onclick=()=>{i++;show()}};
+    $('dI').onkeydown=e=>{if(e.key==='Enter')$('dK').click()}};show()};
+// ================= RIPASSO LIBERO =================
+let dirEs=true,card=null,shown=false;
+function pool(){const p=me(),all=D.flatMap(l=>l.w.concat(p.extra[l.n]||[],fr(l.n)));const seen=new Set();return all.filter(w=>p.box[w.es]&&!seen.has(w.es)&&seen.add(w.es))}
+function nextCard(){const ps=pool(),b=me().box;if(!ps.length){card=null;renderCard();return}
+  const wt=ps.map(w=>Math.pow(2,5-(b[w.es]||1)));let r=Math.random()*wt.reduce((a,c)=>a+c,0),i=0;while(i<ps.length-1&&r>wt[i]){r-=wt[i];i++}
+  let c=ps[i];if(card&&ps.length>1&&c.es===card.es)c=ps[(i+1)%ps.length];card=c;shown=false;renderCard()}
+function renderCard(){if(!card){$('fq').textContent='Completa la prima sessione';$('fa').textContent='';$('boxes').innerHTML='';return}
+  $('fq').textContent=dirEs?card.es:card.it;$('fa').textContent=shown?(dirEs?card.it:card.es):'';$('fh').hidden=shown;
+  const b=me().box,cnt=[0,0,0,0,0];pool().forEach(w=>cnt[(b[w.es]||1)-1]++);
+  $('boxes').innerHTML=cnt.map((c,i)=>`<div><b>${c}</b>${['nuove','deboli','così così','buone','sicure'][i]}</div>`).join('')}
+$('flash').onclick=()=>{if(!card)return;shown=true;renderCard();speak(card.es)};
+$('flash').onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();$('flash').click()}};
+function grade(ok){if(!card)return;const b=me().box;b[card.es]=ok?Math.min(5,(b[card.es]||1)+1):1;save(ok?1:0);nextCard()}
+$('fYes').onclick=()=>grade(true);$('fNo').onclick=()=>grade(false);$('fSpk').onclick=()=>card&&speak(card.es);
+$('dir').onclick=()=>{dirEs=!dirEs;$('dir').textContent=dirEs?'Spagnolo → Italiano':'Italiano → Spagnolo';shown=false;renderCard()};
+// ================= CONVERSAZIONE A VOCE =================
+const SC=[
+ ["🎯 Missione del giorno",null],
+ ["☕ Al bar","Sei un cameriere simpatico di un bar a Santa Cruz de Tenerife. Usi qualche parola canaria (barraquito, guagua, chacho)."],
+ ["🏨 Colloquio hotel","Sei la responsabile delle risorse umane di un resort 5 stelle a Costa Adeje e fai un colloquio per reception o guest relations."],
+ ["🏠 Visita casa","Sei il proprietario di un bilocale in affitto a Puerto de la Cruz. Lo studente ha un gatto e tu sei un po' diffidente sugli animali."],
+ ["🏛️ Comune","Sei un impiegato dell'ayuntamiento allo sportello dell'empadronamiento e chiedi i documenti necessari."],
+ ["🐱 Veterinario","Sei la veterinaria a La Laguna: prima visita del gatto dello studente appena arrivato dall'Italia."],
+ ["🏄 Surf","Sei un istruttore di surf a Playa de las Américas con un principiante."],
+ ["🚗 Concessionaria","Sei il direttore di una concessionaria di auto premium a Tenerife e valuti un candidato con esperienza in eventi Porsche."],
+ ["🍣 Ristorante","Sei il proprietario di un ristorante a Los Cristianos e cerchi una responsabile di sala."],
+ ["🧑‍🏫 Prof libero","Sei un insegnante di spagnolo paziente: chiacchieri di qualsiasi cosa e lo studente può farti domande."]];
+let sc=0,hist=[],busy=false,histSc=-1,histDay=-1;
+function renderScen(){$('scen').innerHTML=SC.map((s,i)=>`<button data-i="${i}" class="${i===sc?'on':''}">${esc(s[0])}</button>`).join('');
+  const m=$('mis');m.hidden=sc!==0;if(sc===0)m.textContent=`Día ${day} · ${D[day-1].t}: usa le parole di oggi. Interventi: ${Math.min(S().voz||0,6)}/6${isDone('voz')?' ✓':''}`}
+$('scen').onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;sc=+b.dataset.i;renderScen();resetChat()};
+const role=()=>sc===0?`Gioco di ruolo realistico a Tenerife sul tema "${D[day-1].t}": scegli tu una situazione concreta legata al tema e interpreta un personaggio del posto (dillo nella prima battuta). Fai domande che spingano lo studente a usare queste parole e frasi di oggi: ${todayWords().concat(fr(day)).map(w=>w.es).join(', ')}. Dopo circa 7 scambi chiudi la scena e nel campo fix fai un bilancio in italiano: cosa ha detto bene e cosa migliorare.`:SC[sc][1];
+const sys=()=>ME()+` Conversazione a voce. ${role()} Parla SOLO spagnolo adatto al livello indicato, massimo 3 frasi brevi, resta nel personaggio e chiudi con una domanda per continuare. Rispondi SOLO con JSON: {"heard":"trascrizione fedele di ciò che ha detto lo studente nell'ultimo messaggio (in spagnolo; se ha parlato italiano, trascrivi in italiano)","reply":"la tua risposta in spagnolo","it":"traduzione italiana della tua risposta","fix":"se l'ultimo messaggio dello studente contiene errori di grammatica, vocabolario o pronuncia evidente, oppure parole in italiano, spiega in italiano in 1-2 frasi come dirlo correttamente; altrimenti stringa vuota"}`;
+function bubble(role,o){const d=document.createElement('div');d.className='m '+(role==='user'?'u':'a');
+  if(role==='user'){d.textContent=o}else{d.append(o.reply||'');const tr=document.createElement('span');tr.className='tr';tr.textContent=o.it||'';tr.hidden=adv();d.append(tr);
+    if(o.fix){const f=document.createElement('span');f.className='fix';f.textContent='✏️ '+o.fix;d.append(f)}
+    const a=document.createElement('div');a.className='acts';const b1=document.createElement('button');b1.textContent='🔊 Riascolta';b1.onclick=()=>speak(o.reply);const b2=document.createElement('button');b2.textContent='🇮🇹 Traduzione';b2.onclick=()=>{tr.hidden=!tr.hidden};a.append(b1,b2);d.append(a)}
+  $('chat').appendChild(d);d.scrollIntoView({behavior:'smooth',block:'end'});return d}
+function setMic(st,label){$('mic').className='mic'+(st?' '+st:'');$('micL').textContent=label;$('mic').textContent=st==='rec'?'■':st==='wait'?'…':'🎙️'}
+async function turn(userParts,shownText){busy=true;setMic('wait','Sto pensando…');let pend=null;if(shownText)pend=bubble('user',shownText);
+  const contents=hist.map(h=>({role:h.role,parts:[{text:h.text}]}));contents.push({role:'user',parts:userParts});
+  try{const r=await ai(sys(),contents);if(!r||!r.reply)throw{msg:'Risposta vuota, riprova'};
+    const heard=r.heard||shownText||'';if(pend)pend.textContent=heard;else bubble('user',heard||'(audio)');
+    hist.push({role:'user',text:userParts[0].inline_data?('[messaggio vocale] '+heard):userParts[0].text},{role:'model',text:JSON.stringify({reply:r.reply})});
+    bubble('model',r);save(2);if(sc===0&&histDay===day){mark('voz',(S().voz||0)+1);renderScen()}speak(r.reply)}
+  catch(e){const m=aiErr(e);if(m)toast(m);if(pend)pend.remove()}
+  busy=false;setMic('','Tocca e parla')}
+function resetChat(){hist=[];histSc=sc;histDay=day;$('chat').innerHTML='';stopSeq();
+  if(!CFG.key){$('chat').innerHTML='<div class="box"><b>Manca la chiave AI gratuita.</b><p class="mut" style="margin:6px 0 10px">Si crea in un minuto con il tuo account Google.</p><button class="pri" id="toKey">Inseriscila nel Profilo</button></div>';$('toKey').onclick=()=>{go('prof');$('keyBox').scrollIntoView()};return}
+  hist.push({role:'user',text:'(Inizia tu: presentati nel personaggio, saluta e fai la prima domanda. Nel campo heard metti una stringa vuota.)'});
+  busy=true;setMic('wait','L\'AI sta iniziando…');
+  ai(sys(),hist.map(h=>({role:h.role,parts:[{text:h.text}]}))).then(r=>{if(!r||!r.reply)throw{msg:'Risposta vuota'};hist.push({role:'model',text:JSON.stringify({reply:r.reply})});bubble('model',r);speak(r.reply)})
+  .catch(e=>{const m=aiErr(e);if(m)$('chat').innerHTML='<p class="r bad">'+esc(m)+'</p>';hist=[]}).finally(()=>{busy=false;setMic('','Tocca e parla')})}
+// registrazione → WAV 16 kHz mono (formato che Gemini legge sempre)
+let rec=null,chunks=[],stream=null,t0=0,tick=null;
+async function startRec(){unlock();stopSeq();
+  if(!navigator.mediaDevices||!window.MediaRecorder){toast('Il microfono non è disponibile qui: usa ⌨️ Scrivi');return}
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){toast('Permesso microfono negato: attivalo in Impostazioni → Safari → Microfono');return}
+  const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));
+  rec=new MediaRecorder(stream,mt?{mimeType:mt}:undefined);chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};rec.onstop=onStop;rec.start();
+  t0=Date.now();setMic('rec','Ti ascolto… tocca per inviare (0s)');tick=setInterval(()=>{const s=Math.round((Date.now()-t0)/1000);$('micL').textContent=`Ti ascolto… tocca per inviare (${s}s)`;if(s>=60)stopRec()},500)}
+function stopRec(){clearInterval(tick);if(rec&&rec.state!=='inactive')rec.stop();if(stream)stream.getTracks().forEach(t=>t.stop())}
+async function onStop(){const blob=new Blob(chunks,{type:(rec&&rec.mimeType)||'audio/mp4'});rec=null;if(Date.now()-t0<700){setMic('','Troppo breve: tocca e parla');return}
+  setMic('wait','Sto ascoltando…');
+  try{const b64=await toWav(blob);await turn([{inline_data:{mime_type:'audio/wav',data:b64}},{text:'(Messaggio vocale dello studente: trascrivilo in "heard" e rispondi.)'}])}
+  catch(e){toast('Non sono riuscito a leggere l\'audio, riprova');busy=false;setMic('','Tocca e parla')}}
+async function toWav(blob){const buf=await blob.arrayBuffer(),AC=window.AudioContext||window.webkitAudioContext,ac=new AC();
+  let audio;try{audio=await new Promise((res,rej)=>{const p=ac.decodeAudioData(buf,res,rej);if(p&&p.catch)p.catch(rej)})}finally{try{ac.close()}catch(e){}}
+  const sr=16000,len=Math.max(1,Math.ceil(audio.duration*sr)),OC=window.OfflineAudioContext||window.webkitOfflineAudioContext,oc=new OC(1,len,sr);
+  const src=oc.createBufferSource();src.buffer=audio;src.connect(oc.destination);src.start(0);
+  const out=await new Promise((res,rej)=>{oc.oncomplete=e=>res(e.renderedBuffer);const p=oc.startRendering();if(p&&p.then)p.then(res,rej)});
+  const d=out.getChannelData(0),ab=new ArrayBuffer(44+d.length*2),v=new DataView(ab),ws=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  ws(0,'RIFF');v.setUint32(4,36+d.length*2,true);ws(8,'WAVE');ws(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);ws(36,'data');v.setUint32(40,d.length*2,true);
+  for(let i=0;i<d.length;i++){const s=Math.max(-1,Math.min(1,d[i]));v.setInt16(44+i*2,s<0?s*0x8000:s*0x7fff,true)}
+  const bytes=new Uint8Array(ab);let bin='';for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(bin)}
+$('mic').onclick=()=>{if(busy)return;if(rec&&rec.state==='recording')stopRec();else startRec()};
+$('kb').onclick=()=>{$('typ').classList.toggle('on');if($('typ').classList.contains('on'))$('msg').focus()};
+$('sendT').onclick=()=>{const t=$('msg').value.trim();if(!t||busy)return;$('msg').value='';turn([{text:t}],t)};
+$('msg').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('sendT').click()}};
+$('reset').onclick=()=>{if(!busy)resetChat()};
+// ================= TEST DI LIVELLO =================
+let ti=0,score=0;
+function startTest(){ti=0;score=0;$('profArea').hidden=true;showQ()}
+function showQ(){const a=$('testArea');if(ti>=T.length)return endTest();const q=T[ti];
+  const opts=shuf(q[1].map((o,i)=>({o,i})));
+  a.innerHTML=`<h2 style="font-size:26px">Test di livello</h2><p class="mut">Domanda ${ti+1} di ${T.length}. Se non sai, tocca “Non lo so”: non indovinare.</p><div class="prog"><i style="width:${ti/T.length*100}%"></i></div><div class="q">${esc(q[0])}</div><div class="opts">${opts.map(x=>`<button data-i="${x.i}">${esc(x.o)}</button>`).join('')}<button data-i="-1" style="color:var(--mut)">Non lo so</button></div>`;
+  a.querySelector('.opts').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(+b.dataset.i===q[2])score++;ti++;showQ()}}
+function endTest(){const L=score<=3?'A0':score<=8?'A1':score<=14?'A2':'B1';me().level=L;save();
+  $('testArea').innerHTML=`<div class="box" style="text-align:center"><p class="mut">Risultato: ${score}/${T.length}</p><div class="lvl">${L}</div><h3>${esc(LV[L][0])}</h3><p>${esc(LV[L][1])}</p><button class="pri" id="tDone" style="width:100%">Inizia a studiare</button></div>`;
+  $('tDone').onclick=()=>{$('testArea').innerHTML='';$('profArea').hidden=false;renderAll();go('oggi')}}
+$('reTest').onclick=startTest;
+// ================= PROFILO =================
+function fillModels(){const ms=[...new Set([CFG.model,...CFG.models].filter(Boolean))];$('model').innerHTML=ms.length?ms.map(m=>`<option${m===CFG.model?' selected':''}>${esc(m)}</option>`).join(''):'<option>(automatico)</option>'}
+function renderProf(){const p=me();$('pName').textContent=NAME[who];$('pLvl').textContent=p.level||'—';$('pLvlD').textContent=p.level?LV[p.level][0]+': '+LV[p.level][1]:'Non hai ancora fatto il test.';
+  const w=Object.keys(p.box).length,sure=Object.values(p.box).filter(v=>v>=4).length,st=streak(p);
+  $('pStats').innerHTML=[[p.done.length+'/'+N,'sessioni'],[st+' gg','serie'],[w,'parole e frasi in ripasso'],[sure,'già sicure']].map(s=>`<div><b>${s[0]}</b><span class="mut">${s[1]}</span></div>`).join('');
+  $('key').value=CFG.key;$('rate').value=CFG.rate;$('rateV').textContent=CFG.rate+'×';fillModels()}
+$('saveKey').onclick=async()=>{const k=$('key').value.trim();const m=$('keyMsg');if(!k){m.className='r bad';m.textContent='Incolla prima la chiave.';return}
+  m.className='r';m.textContent='Controllo la chiave…';
+  try{const ms=await discover(k);if(!ms.length)throw{msg:'Nessun modello disponibile con questa chiave'};CFG.key=k;CFG.models=ms;if(!ms.includes(CFG.model))CFG.model=ms[0];saveCfg();
+    const r=await ai('Rispondi brevemente.',[u('Saluta in spagnolo in 5 parole.')],false);m.className='r ok';m.textContent='✓ Funziona! L\'AI dice: '+String(r).trim();fillModels()}
+  catch(e){m.className='r bad';m.textContent='✗ '+(e.msg||'Chiave non valida')}};
+$('model').onchange=()=>{CFG.model=$('model').value;saveCfg()};
+$('rate').oninput=()=>{CFG.rate=+$('rate').value;$('rateV').textContent=CFG.rate+'×';saveCfg()};
+$('tryV').onclick=()=>speak('Hola, me llamo '+NAME[who]+'. Vamos a vivir en Tenerife.');
+$('bkCopy').onclick=async()=>{const t=btoa(unescape(encodeURIComponent(JSON.stringify({who,p:P}))));try{await navigator.clipboard.writeText(t);toast('Backup copiato: incollalo nelle Note o su WhatsApp')}catch(e){$('bkArea').hidden=false;$('bkTxt').value=t;toast('Copia il testo qui sotto')}};
+$('bkShow').onclick=()=>{$('bkArea').hidden=!$('bkArea').hidden};
+$('bkGo').onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($('bkTxt').value.trim()))));for(const k of ['andrea','patti'])if(o.p&&o.p[k]){P[k]=Object.assign(blank(),o.p[k]);ls.set('es-'+k,P[k])}toast('Backup ripristinato');$('bkArea').hidden=true;renderAll()}catch(e){toast('Backup non valido')}};
+$('switchWho').onclick=$('whoBtn').onclick=()=>{$('ov').hidden=false};
+$('ov').onclick=e=>{const b=e.target.closest('button');if(!b)return;who=b.dataset.w;ls.set('es-who',who);$('ov').hidden=true;card=null;hist=[];$('chat').innerHTML='';openStep=null;renderAll()};
+// ================= NAVIGAZIONE =================
+function go(t){cur=t;stopSeq();document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.sec').forEach(s=>s.classList.toggle('on',s.id==='s-'+t));
+  $('talk').classList.toggle('on',t==='parla');window.scrollTo(0,0);
+  if(t==='rip')nextCard();if(t==='prof')renderProf();if(t==='oggi')renderSteps();if(t==='parla'){renderScen();if(!hist.length&&!busy)resetChat()}}
+document.querySelector('nav.tabs').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
+function renderAll(){renderTop();renderDay();if(cur==='prof')renderProf();if(cur==='rip')nextCard()}
+if(!who)$('ov').hidden=false;
+renderAll();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+}
+</script>
+</body>
+</html>
