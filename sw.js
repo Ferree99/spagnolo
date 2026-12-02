@@ -1,5 +1,5 @@
 // Cache dell'app per l'uso offline (lezioni e flashcard funzionano senza rete; l'AI no).
-const V = 'es-tf-v3';
+const V = 'es-tf-v4';
 const FILES = ['./', './index.html', './content.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

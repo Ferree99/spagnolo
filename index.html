@@ -96,6 +96,9 @@ nav.tabs button.on{color:var(--seat)}
 .mic.rec{background:var(--cor);animation:pulse 1.2s infinite}.mic.wait{background:var(--mut)}
 @keyframes pulse{50%{box-shadow:0 0 0 14px rgba(210,68,47,.18)}}
 .talk small{color:var(--mut);font-weight:600}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:4px;margin-top:10px;gap:4px}.seg button{flex:1;background:none;min-height:40px;font-weight:600;font-size:15px}.seg button.on{background:var(--sea);color:#fff}
+.mic.live{background:var(--cor);animation:pulse 1.6s infinite}.mic.talking{background:var(--sun);color:#1a1200}
+.talk label{display:flex;gap:8px;align-items:center;font-size:13px}.talk label input{width:22px;height:22px}
 .typ{display:none;gap:8px;width:min(720px,92vw)}.typ.on{display:flex}
 .lvl{font-family:var(--hd);font-size:44px;font-weight:800;color:var(--seat)}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
@@ -136,7 +139,8 @@ ol.steps{padding-left:20px;margin:8px 0}ol.steps li{margin:4px 0}
   </section>
   <section class="sec" id="s-parla">
     <h2 style="font-size:28px">Parla con l'AI</h2>
-    <p class="mut">Tocca il microfono, parla in spagnolo, tocca di nuovo per inviare. L'AI ti risponde a voce e ti corregge.</p>
+    <div class="seg" id="mode"><button data-m="live">🔴 Dal vivo</button><button data-m="walkie">✉️ Messaggi vocali</button></div>
+    <p class="mut" id="modeD"></p>
     <div class="scen" id="scen"></div>
     <div class="mis" id="mis" hidden></div>
     <div class="chat" id="chat" aria-live="polite"></div>
@@ -174,10 +178,17 @@ ol.steps{padding-left:20px;margin:8px 0}ol.steps li{margin:4px 0}
   </section>
 </main>
 <div class="talk" id="talk">
+  <div id="walkie" style="display:contents">
   <div class="typ" id="typ"><input id="msg" placeholder="Scrivi in spagnolo" autocomplete="off"><button class="pri" id="sendT">Invia</button></div>
   <button class="mic" id="mic" aria-label="Parla">🎙️</button>
   <small id="micL">Tocca e parla</small>
   <div class="row"><button id="kb" style="min-height:34px;font-size:13px">⌨️ Scrivi</button><button id="reset" style="min-height:34px;font-size:13px">↺ Ricomincia</button></div>
+  </div>
+  <div id="liveCtl" style="display:contents">
+  <button class="mic" id="liveB" aria-label="Avvia o termina la conversazione dal vivo">▶</button>
+  <small id="liveL">Tocca per iniziare: poi parla liberamente</small>
+  <label><input type="checkbox" id="hp"> Ho le cuffie: posso interromperla mentre parla</label>
+  </div>
 </div>
 <nav class="tabs"><button data-t="oggi" class="on"><i>📖</i>Lezione</button><button data-t="rip"><i>🃏</i>Ripasso</button><button data-t="parla"><i>🎙️</i>Parla</button><button data-t="prof"><i>👤</i>Profilo</button></nav>
 <div class="toast" id="toast"></div>
@@ -441,7 +452,7 @@ BODY.asc=b=>{const d=me().dlg[day];
   if(qs.length)show();else{Q.innerHTML='<button id="aOk">Ho ascoltato e capito ✓</button>';$('aOk').onclick=()=>{mark('asc');Q.innerHTML=''}}};
 // ---- missione a voce ----
 BODY.voz=b=>{const c=S().voz||0;b.innerHTML=`<p>Una conversazione con l'AI sul tema <b>${esc(D[day-1].t)}</b>. Cerca di usare le parole e le frasi di oggi; l'AI ti corregge dopo ogni risposta.</p><p class="mut">Obiettivo: almeno 6 tuoi interventi (${Math.min(c,6)}/6).</p><button class="pri" id="vGo" style="width:100%">🎙️ ${c?'Continua':'Inizia'} la missione</button>`;
-  $('vGo').onclick=()=>{sc=0;go('parla');renderScen();if(!hist.length||histSc!==0||histDay!==day)resetChat()}};
+  $('vGo').onclick=()=>{sc=0;go('parla');renderScen();if(mode==='walkie'&&(!hist.length||histSc!==0||histDay!==day))resetChat()}};
 // ---- dettato ----
 BODY.det=b=>{const fs=fr(day);let i=0,ok=0;
   const show=()=>{if(i>=fs.length){b.innerHTML=`<h3 style="font-size:19px">Dettato: ${ok}/${fs.length} perfette</h3><button id="dAgain">Rifai</button>`;$('dAgain').onclick=()=>BODY.det(b);save(ok*2);mark('det');return}
@@ -479,9 +490,9 @@ const SC=[
 let sc=0,hist=[],busy=false,histSc=-1,histDay=-1;
 function renderScen(){$('scen').innerHTML=SC.map((s,i)=>`<button data-i="${i}" class="${i===sc?'on':''}">${esc(s[0])}</button>`).join('');
   const m=$('mis');m.hidden=sc!==0;if(sc===0)m.textContent=`Día ${day} · ${D[day-1].t}: usa le parole di oggi. Interventi: ${Math.min(S().voz||0,6)}/6${isDone('voz')?' ✓':''}`}
-$('scen').onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;sc=+b.dataset.i;renderScen();resetChat()};
+$('scen').onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;sc=+b.dataset.i;renderScen();if(mode==='live'){const w=lv.on;if(w)liveStop();$('chat').innerHTML='';if(w)liveStart()}else resetChat()};
 const role=()=>sc===0?`Gioco di ruolo realistico a Tenerife sul tema "${D[day-1].t}": scegli tu una situazione concreta legata al tema e interpreta un personaggio del posto (dillo nella prima battuta). Fai domande che spingano lo studente a usare queste parole e frasi di oggi: ${todayWords().concat(fr(day)).map(w=>w.es).join(', ')}. Dopo circa 7 scambi chiudi la scena e nel campo fix fai un bilancio in italiano: cosa ha detto bene e cosa migliorare.`:SC[sc][1];
-const sys=()=>ME()+` Conversazione a voce. ${role()} Parla SOLO spagnolo adatto al livello indicato, massimo 3 frasi brevi, resta nel personaggio e chiudi con una domanda per continuare. Rispondi SOLO con JSON: {"heard":"trascrizione fedele di ciò che ha detto lo studente nell'ultimo messaggio (in spagnolo; se ha parlato italiano, trascrivi in italiano)","reply":"la tua risposta in spagnolo","it":"traduzione italiana della tua risposta","fix":"se l'ultimo messaggio dello studente contiene errori di grammatica, vocabolario o pronuncia evidente, oppure parole in italiano, spiega in italiano in 1-2 frasi come dirlo correttamente; altrimenti stringa vuota"}`;
+const sys=()=>ME()+` Conversazione a voce. ${role()} Parla SOLO spagnolo adatto al livello indicato, massimo 3 frasi brevi, resta nel personaggio e chiudi con una domanda per continuare. Rispondi SOLO con JSON: {"heard":"trascrizione LETTERALE di ciò che lo studente ha detto davvero nell'ultimo messaggio, CON tutti i suoi errori di grammatica, parole sbagliate, parole italiane ed esitazioni: NON correggere, NON migliorare, NON indovinare (se una parte non si capisce scrivi [?])","reply":"la tua risposta in spagnolo","it":"traduzione italiana della tua risposta","fix":"se l'ultimo messaggio dello studente contiene errori di grammatica, vocabolario o pronuncia evidente, pronuncia sbagliata (j, g, rr, z/c, ll, ñ, vocali, accento tonico) oppure parole in italiano, spiega in italiano in 1-2 frasi come dirlo correttamente e scrivi la frase corretta; sii esigente; altrimenti stringa vuota"}`;
 function bubble(role,o){const d=document.createElement('div');d.className='m '+(role==='user'?'u':'a');
   if(role==='user'){d.textContent=o}else{d.append(o.reply||'');const tr=document.createElement('span');tr.className='tr';tr.textContent=o.it||'';tr.hidden=adv();d.append(tr);
     if(o.fix){const f=document.createElement('span');f.className='fix';f.textContent='✏️ '+o.fix;d.append(f)}
@@ -529,6 +540,63 @@ $('kb').onclick=()=>{$('typ').classList.toggle('on');if($('typ').classList.conta
 $('sendT').onclick=()=>{const t=$('msg').value.trim();if(!t||busy)return;$('msg').value='';turn([{text:t}],t)};
 $('msg').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('sendT').click()}};
 $('reset').onclick=()=>{if(!busy)resetChat()};
+
+// ================= CONVERSAZIONE DAL VIVO (Gemini Live, audio in tempo reale) =================
+let mode=CFG.mode||'live',ws=null,lv={on:false};
+function renderMode(){[...$('mode').children].forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
+  $('modeD').textContent=mode==='live'?'Come una telefonata: parli quando vuoi, il tutor ti ascolta dal vivo, ti risponde subito e ti corregge anche la pronuncia.':'Tocca il microfono, parla, tocca di nuovo per inviare. Vedi la trascrizione di ciò che hai detto e la correzione scritta.';
+  $('walkie').style.display=mode==='walkie'?'contents':'none';$('liveCtl').style.display=mode==='live'?'contents':'none'}
+$('mode').onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;if(lv.on)liveStop();mode=b.dataset.m;CFG.mode=mode;saveCfg();renderMode();$('chat').innerHTML='';hist=[];if(mode==='walkie')resetChat()};
+$('hp').checked=!!CFG.hp;$('hp').onchange=()=>{CFG.hp=$('hp').checked;saveCfg()};
+async function liveModels(){if(CFG.live&&CFG.live.length)return CFG.live;const r=await fetch(API+'models?pageSize=300',{headers:{'x-goog-api-key':CFG.key}});const j=await r.json();
+  const ms=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).some(x=>/bidi/i.test(x))).map(m=>m.name.replace('models/',''));
+  CFG.live=ms.sort((a,b)=>(/native-audio/.test(b)-/native-audio/.test(a))||(b>a?1:-1));saveCfg();return CFG.live}
+const liveSys=()=>ME()+` Sei un tutor di spagnolo in una conversazione A VOCE dal vivo. ${role()}
+REGOLE:
+- Parla spagnolo di Spagna, adatto al livello dello studente, frasi brevi (massimo 2-3 frasi per turno), poi lascialo parlare.
+- Ascolta con attenzione COME parla davvero. Quando sbaglia grammatica, una parola, usa una parola italiana o pronuncia male (j, g, rr, z/c, ll, ñ, vocali, accento tonico), fermati SUBITO: spiega l'errore in italiano in una frase, di' la forma corretta in spagnolo lentamente e chiedigli di ripeterla. Quando la ripete bene, fai un complimento breve e continua la scena.
+- Sii esigente: non lasciar passare gli errori e non far finta di aver capito. Se non capisci, dillo e chiedi di ripetere.
+- Se lo studente parla in italiano o è bloccato, suggeriscigli la frase in spagnolo da dire.
+- ${lvl()==='A0'||lvl()==='A1'?'Lo studente è principiante: parla lentamente e, se non capisce, ripeti in modo più semplice e dai la traduzione italiana.':'Parla a velocità naturale e usa espressioni idiomatiche.'}
+Inizia tu presentandoti nel personaggio con una domanda semplice.`;
+function liveUI(st,t){const b=$('liveB');b.className='mic'+(st?' '+st:'');b.textContent=st==='live'?'■':st==='talking'?'■':st==='wait'?'…':'▶';$('liveL').textContent=t}
+function liveBubble(role){const d=document.createElement('div');d.className='m '+(role==='user'?'u':'a');$('chat').appendChild(d);return d}
+async function liveStart(){if(!CFG.key){aiErr({msg:'nokey'});return}unlock();stopSeq();liveUI('wait','Mi collego…');$('chat').innerHTML='';
+  let models;try{models=await liveModels()}catch(e){liveUI('','Errore di rete: riprova');return}
+  if(!models.length){liveUI('','');toast('La tua chiave non ha modelli "dal vivo": uso i messaggi vocali');mode='walkie';renderMode();resetChat();return}
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){liveUI('','');toast('Permesso microfono negato: attivalo in Impostazioni → Safari → Microfono');return}
+  lv={on:true,stream,next:0,srcs:[],uB:null,aB:null,turns:0,heard:'',mi:0,models};liveConnect()}
+function liveConnect(){const m=lv.models[lv.mi];if(!m){liveStop();toast('Conversazione dal vivo non disponibile ora (limite gratuito?). Prova i messaggi vocali.');return}
+  ws=new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='+encodeURIComponent(CFG.key));
+  let ready=false;
+  ws.onopen=()=>ws.send(JSON.stringify({setup:{model:'models/'+m,generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:CFG.nVoice||'Kore'}}}},systemInstruction:{parts:[{text:liveSys()}]},inputAudioTranscription:{},outputAudioTranscription:{}}}));
+  ws.onmessage=async ev=>{let d=ev.data;if(typeof d!=='string')d=await (d.text?d.text():new Response(d).text());let msg;try{msg=JSON.parse(d)}catch(e){return}
+    if(msg.setupComplete){ready=true;CFG.liveOk=m;saveCfg();ws.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:'(Inizia tu la conversazione adesso.)'}]}],turnComplete:true}}));micOn();liveUI('talking','Il tutor sta parlando…');return}
+    const sc2=msg.serverContent;if(!sc2)return;
+    if(sc2.interrupted){lv.srcs.forEach(x=>{try{x.stop()}catch(e){}});lv.srcs=[];lv.next=0}
+    if(sc2.inputTranscription&&sc2.inputTranscription.text){if(!lv.uB){lv.uB=liveBubble('user');lv.aB=null}lv.heard+=sc2.inputTranscription.text;lv.uB.textContent=lv.heard.trim();lv.uB.scrollIntoView({block:'end'})}
+    if(sc2.outputTranscription&&sc2.outputTranscription.text){if(lv.uB){endUserTurn()}if(!lv.aB)lv.aB=liveBubble('a');lv.aB.textContent+=sc2.outputTranscription.text;lv.aB.scrollIntoView({block:'end'})}
+    const parts=(sc2.modelTurn&&sc2.modelTurn.parts)||[];for(const p of parts){const id=p.inlineData||p.inline_data;if(id&&id.data){if(lv.uB)endUserTurn();playChunk(id.data)}}
+    if(sc2.turnComplete){lv.aB=null}};
+  ws.onclose=ev=>{if(!lv.on)return;if(!ready){lv.mi++;liveConnect();return}
+    liveStop();const r=ev.reason||'';toast(/quota|exhaust|limit/i.test(r)?'Limite gratuito della conversazione dal vivo raggiunto: riprova più tardi o usa i messaggi vocali':'Conversazione terminata'+(r?': '+r.slice(0,80):''))};
+  ws.onerror=()=>{}}
+function endUserTurn(){if(lv.heard.trim()){lv.turns++;save(2);if(sc===0)mark('voz',(S().voz||0)+1),renderScen()}lv.uB=null;lv.heard=''}
+function playChunk(b64){const bin=atob(b64),n=bin.length>>1,f=new Float32Array(n);for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>=32768)v-=65536;f[i]=v/32768}
+  const buf=actx.createBuffer(1,n,24000);buf.getChannelData(0).set(f);const s0=actx.createBufferSource();s0.buffer=buf;s0.connect(actx.destination);
+  const t=Math.max(actx.currentTime+.05,lv.next);s0.start(t);lv.next=t+buf.duration;lv.srcs.push(s0);s0.onended=()=>{lv.srcs=lv.srcs.filter(x=>x!==s0);if(!lv.srcs.length&&lv.on)liveUI('live','Ti ascolto: parla quando vuoi')};liveUI('talking','Il tutor sta parlando…')}
+function micOn(){if(actx.state==='suspended')actx.resume();const srcN=actx.createMediaStreamSource(lv.stream),proc=actx.createScriptProcessor(4096,1,1),mute=actx.createGain();mute.gain.value=0;
+  const ratio=actx.sampleRate/16000;let acc=[];
+  proc.onaudioprocess=e=>{if(!ws||ws.readyState!==1)return;const speaking=lv.srcs.length&&actx.currentTime<lv.next;if(speaking&&!CFG.hp)return;
+    const inp=e.inputBuffer.getChannelData(0),outLen=Math.floor(inp.length/ratio),o=new Int16Array(outLen);
+    for(let i=0;i<outLen;i++){const s=Math.max(-1,Math.min(1,inp[Math.floor(i*ratio)]));o[i]=s<0?s*0x8000:s*0x7fff}
+    const bytes=new Uint8Array(o.buffer);let bin='';for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));
+    ws.send(JSON.stringify({realtimeInput:{audio:{data:btoa(bin),mimeType:'audio/pcm;rate=16000'}}}))};
+  srcN.connect(proc);proc.connect(mute);mute.connect(actx.destination);lv.nodes=[srcN,proc,mute]}
+function liveStop(){const was=lv.on;lv.on=false;try{ws&&ws.close()}catch(e){}ws=null;(lv.nodes||[]).forEach(n=>{try{n.disconnect()}catch(e){}});if(lv.stream)lv.stream.getTracks().forEach(t=>t.stop());(lv.srcs||[]).forEach(x=>{try{x.stop()}catch(e){}});
+  liveUI('',was?'Conversazione finita. Tocca per ricominciare':'Tocca per iniziare: poi parla liberamente')}
+$('liveB').onclick=()=>{if(lv.on)liveStop();else liveStart()};
+renderMode();
 // ================= TEST DI LIVELLO =================
 let ti=0,score=0;
 function startTest(){ti=0;score=0;$('profArea').hidden=true;showQ()}
@@ -548,7 +616,7 @@ function renderProf(){const p=me();$('pName').textContent=NAME[who];$('pLvl').te
   $('key').value=CFG.key;$('nat').checked=!!CFG.natural;$('nVoice').value=CFG.nVoice||'Kore';fillVoices();$('rate').value=CFG.rate;$('rateV').textContent=CFG.rate+'×';fillModels()}
 $('saveKey').onclick=async()=>{const k=$('key').value.trim();const m=$('keyMsg');if(!k){m.className='r bad';m.textContent='Incolla prima la chiave.';return}
   m.className='r';m.textContent='Controllo la chiave…';
-  try{const ms=await discover(k);if(!ms.length)throw{msg:'Nessun modello disponibile con questa chiave'};CFG.key=k;CFG.models=ms;CFG.tts=[];if(!ms.includes(CFG.model))CFG.model=ms[0];saveCfg();
+  try{const ms=await discover(k);if(!ms.length)throw{msg:'Nessun modello disponibile con questa chiave'};CFG.key=k;CFG.models=ms;CFG.tts=[];CFG.live=[];if(!ms.includes(CFG.model))CFG.model=ms[0];saveCfg();
     const r=await ai('Rispondi brevemente.',[u('Saluta in spagnolo in 5 parole.')],false);m.className='r ok';m.textContent='✓ Funziona! L\'AI dice: '+String(r).trim();fillModels()}
   catch(e){m.className='r bad';m.textContent='✗ '+(e.msg||'Chiave non valida')}};
 $('model').onchange=()=>{CFG.model=$('model').value;saveCfg()};
@@ -570,7 +638,7 @@ $('ov').onclick=e=>{const b=e.target.closest('button');if(!b)return;who=b.datase
 // ================= NAVIGAZIONE =================
 function go(t){cur=t;stopSeq();document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.sec').forEach(s=>s.classList.toggle('on',s.id==='s-'+t));
   $('talk').classList.toggle('on',t==='parla');window.scrollTo(0,0);
-  if(t==='rip')nextCard();if(t==='prof')renderProf();if(t==='oggi')renderSteps();if(t==='parla'){renderScen();if(!hist.length&&!busy)resetChat()}}
+  if(t==='rip')nextCard();if(t==='prof')renderProf();if(t==='oggi')renderSteps();if(t!=='parla'&&lv.on)liveStop();if(t==='parla'){renderScen();renderMode();if(mode==='walkie'&&!hist.length&&!busy)resetChat()}}
 document.querySelector('nav.tabs').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
 function renderAll(){renderTop();renderDay();if(cur==='prof')renderProf();if(cur==='rip')nextCard()}
 if(!who)$('ov').hidden=false;
