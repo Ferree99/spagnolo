@@ -156,7 +156,17 @@ ol.steps{padding-left:20px;margin:8px 0}ol.steps li{margin:4px 0}
         <p class="r" id="keyMsg"></p>
         <label class="mut" for="model">Modello</label><select id="model"></select>
       </div>
-      <div class="box"><h3>Voce</h3><label class="mut" for="rate">Velocità della voce spagnola: <b id="rateV"></b></label><input type="range" id="rate" min="0.6" max="1.1" step="0.05" style="padding:0;border:0"><div class="row" style="margin-top:8px"><button id="tryV">▶ Prova la voce</button></div><p class="mut">Consiglio: in Impostazioni iPhone → Accessibilità → Contenuto letto → Voci → Spagnolo, scarica una voce “Migliorata”. Suona molto più naturale.</p></div>
+      <div class="box" id="voiceBox"><h3>Voce</h3>
+        <label class="row" style="justify-content:space-between;font-weight:600;flex-wrap:nowrap">Voce naturale nella conversazione (Google)<input type="checkbox" id="nat" style="width:28px;height:28px;flex:none"></label>
+        <p class="mut" style="margin:4px 0 8px">Molto più umana. Usa la chiave AI gratuita, quindi ha un limite giornaliero: quando finisce, l'app passa da sola alla voce del telefono.</p>
+        <div class="row"><select id="nVoice" aria-label="Voce naturale"><option value="Kore">Kore (donna, calma)</option><option value="Aoede">Aoede (donna, solare)</option><option value="Leda">Leda (donna, giovane)</option><option value="Puck">Puck (uomo, allegro)</option><option value="Charon">Charon (uomo, profondo)</option><option value="Orus">Orus (uomo, deciso)</option></select><button id="tryN">▶ Prova</button></div>
+        <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+        <b>Voce del telefono</b> <span class="mut">(parole, frasi, dialoghi, dettato)</span>
+        <label class="mut" for="vSelA" style="display:block;margin-top:8px">Voce principale</label><div class="row"><select id="vSelA"></select><button id="tryA">▶</button></div>
+        <label class="mut" for="vSelB" style="display:block;margin-top:8px">Seconda voce (dialoghi)</label><div class="row"><select id="vSelB"></select><button id="tryB">▶</button></div>
+        <label class="mut" for="rate" style="display:block;margin-top:10px">Velocità: <b id="rateV"></b></label><input type="range" id="rate" min="0.6" max="1.1" step="0.05" style="padding:0;border:0">
+        <details style="margin-top:10px"><summary style="font-weight:600;cursor:pointer">Come avere voci del telefono più belle</summary><ol class="steps"><li>Impostazioni iPhone → <b>Accessibilità</b> → <b>Contenuto letto</b> → <b>Voci</b></li><li>Tocca <b>Spagnolo</b> → <b>Spagna</b></li><li>Scarica <b>Mónica</b> o <b>Jorge</b> nella versione <b>Premium</b> o <b>Migliorata</b> (circa 100-400 MB, meglio col Wi-Fi)</li><li>Chiudi del tutto l'app Español e riaprila, poi sceglila qui sopra (le migliori hanno ⭐)</li></ol><p class="mut">Le voci di Siri non sono disponibili per le app web: per questo esiste l'opzione voce naturale.</p></details>
+      </div>
       <div class="box"><h3>Backup</h3><p class="mut" style="margin-top:0">I progressi sono salvati sul telefono. Copia il backup per sicurezza o per spostarlo su un altro telefono.</p><div class="row"><button id="bkCopy">Copia backup</button><button id="bkShow">Ripristina</button></div><div id="bkArea" hidden style="margin-top:10px"><textarea id="bkTxt" rows="4" placeholder="Incolla qui il backup"></textarea><button class="pri" id="bkGo" style="margin-top:8px;width:100%">Ripristina backup</button></div></div>
       <div class="row" style="margin-top:14px"><button id="switchWho">Cambia persona su questo telefono</button></div>
       <p class="mut" style="margin-top:16px">Per installarla: in Safari tocca Condividi → “Aggiungi alla schermata Home”.</p>
@@ -242,7 +252,7 @@ const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return 
 const blank=()=>({done:[],box:{},days:[],xp:0,level:null,extra:{},sess:{},dlg:{}});
 const NAME={andrea:'Andrea',patti:'Patti'};
 const P={andrea:Object.assign(blank(),ls.get('es-andrea')),patti:Object.assign(blank(),ls.get('es-patti'))};
-const CFG=Object.assign({key:'',model:'',models:[],rate:.9},ls.get('es-cfg'));
+const CFG=Object.assign({key:'',model:'',models:[],rate:.9,voiceA:'',voiceB:'',natural:false,nVoice:'Kore',tts:[]},ls.get('es-cfg'));
 let who=ls.get('es-who'),day=todayN,cur='oggi',openStep=null;
 const me=()=>P[who||'andrea'],lvl=()=>me().level||'A0',adv=()=>['A2','B1'].includes(me().level);
 const S=()=>me().sess[day]||(me().sess[day]={});
@@ -255,19 +265,42 @@ const todayWords=()=>D[day-1].w.concat(me().extra[day]||[]);
 const other=()=>who==='patti'?'Andrea':'Patti';
 const pers=f=>({es:f.es.replace('llamo Andrea','llamo '+NAME[who]).replace('con Patti','con '+other()),it:f.it.replace('chiamo Andrea','chiamo '+NAME[who]).replace('con Patti','con '+other())});
 const fr=d=>D[d-1].f.map(pers);
-// ================= VOCE (sintesi del telefono: gratis e offline) =================
-let vA=null,vB=null;
-function pickVoice(){try{const vs=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang));const es=vs.filter(v=>/es[-_]ES/i.test(v.lang));const pool=es.length?es:vs;
-  const good=v=>/enhanced|premium|mejorad/i.test(v.name+v.voiceURI);vA=pool.find(good)||pool.find(v=>/m[oó]nica|marisol/i.test(v.name))||pool[0]||null;vB=pool.find(v=>v!==vA&&/jorge|diego|juan|carlos|enrique/i.test(v.name))||pool.find(v=>v!==vA)||vA}catch(e){}}
-try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
-let seqId=0;
-function say(t,o={}){return new Promise(res=>{try{const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';const v=o.b?vB:vA;if(v)u.voice=v;u.rate=CFG.rate;if(o.b&&vB===vA)u.pitch=.8;u.onend=u.onerror=()=>res();speechSynthesis.speak(u);setTimeout(res,Math.max(4000,t.length*160/CFG.rate))}catch(e){res()}})}
-function speak(t){seqId++;try{speechSynthesis.cancel()}catch(e){}return say(t)}
-async function speakSeq(items,gap,onStep){const id=++seqId;try{speechSynthesis.cancel()}catch(e){}
+// ================= VOCE =================
+// 1) voce del telefono (gratis, offline): scelta dall'utente nel Profilo
+// 2) voce naturale Google (Gemini TTS) per la conversazione, se attivata
+let vA=null,vB=null,esVoices=[];
+const vq=v=>/premium/i.test(v.name+v.voiceURI)?2:/enhanced|mejorad|migliorat/i.test(v.name+v.voiceURI)?1:0;
+function pickVoice(){try{esVoices=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang)).sort((a,b)=>vq(b)-vq(a)||(/ES/i.test(b.lang)-/ES/i.test(a.lang)));
+  const es=esVoices.filter(v=>/es[-_]ES/i.test(v.lang)),pool=es.length?es:esVoices,byU=u=>esVoices.find(v=>v.voiceURI===u);
+  vA=byU(CFG.voiceA)||pool[0]||null;vB=byU(CFG.voiceB)||pool.find(v=>v!==vA&&/jorge|diego|juan|carlos|enrique|grandpa|eddy|reed|rocko/i.test(v.name))||pool.find(v=>v!==vA)||vA;
+  if(cur==='prof')fillVoices()}catch(e){}}
+try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice;setTimeout(pickVoice,800)}catch(e){}
+let seqId=0,actx=null,src=null;
+function deviceSay(t,o={}){return new Promise(res=>{try{const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';const v=o.b?vB:vA;if(v)u.voice=v;u.rate=o.rate||CFG.rate;if(o.b&&vB===vA)u.pitch=.8;u.onend=u.onerror=()=>res();speechSynthesis.speak(u);setTimeout(res,Math.max(4000,t.length*160/CFG.rate))}catch(e){res()}})}
+const say=deviceSay;
+function stopAudio(){try{if(src){src.onended=null;src.stop()}}catch(e){}src=null}
+function speak(t,o){seqId++;stopAudio();try{speechSynthesis.cancel()}catch(e){}return deviceSay(t,o)}
+async function speakSeq(items,gap,onStep){const id=++seqId;stopAudio();try{speechSynthesis.cancel()}catch(e){}
   for(let i=0;i<items.length;i++){if(id!==seqId)return false;onStep&&onStep(i);await say(items[i].t,{b:items[i].b});if(id!==seqId)return false;await new Promise(r=>setTimeout(r,gap))}onStep&&onStep(-1);return true}
-const stopSeq=()=>{seqId++;try{speechSynthesis.cancel()}catch(e){}};
-let unlocked=false;function unlock(){if(unlocked)return;unlocked=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}
-document.addEventListener('touchend',unlock,{once:true});document.addEventListener('click',unlock,{once:true});
+const stopSeq=()=>{seqId++;stopAudio();try{speechSynthesis.cancel()}catch(e){}};
+function unlock(){try{if(!actx){const AC=window.AudioContext||window.webkitAudioContext;actx=new AC()}if(actx.state==='suspended')actx.resume();const b=actx.createBuffer(1,1,22050),s0=actx.createBufferSource();s0.buffer=b;s0.connect(actx.destination);s0.start(0)}catch(e){}
+  if(!unlock.tts){unlock.tts=1;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}}
+document.addEventListener('touchend',unlock);document.addEventListener('click',unlock);
+// voce naturale (Gemini TTS)
+const ttsCache=new Map();let ttsWarned=false;
+async function ttsModels(){if(CFG.tts&&CFG.tts.length)return CFG.tts;const r=await fetch(API+'models?pageSize=200',{headers:{'x-goog-api-key':CFG.key}});const j=await r.json();
+  CFG.tts=(j.models||[]).map(m=>m.name.replace('models/','')).filter(n=>/tts/.test(n)).sort((a,b)=>(/pro/.test(a)-/pro/.test(b))||(/preview/.test(a)-/preview/.test(b)));saveCfg();return CFG.tts}
+async function naturalPCM(t){if(ttsCache.has(t))return ttsCache.get(t);const ms=await ttsModels();if(!ms.length)throw{msg:'Nessun modello vocale disponibile con questa chiave'};let last;
+  for(const m of ms.slice(0,3)){const r=await fetch(API+'models/'+m+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':CFG.key},
+      body:JSON.stringify({contents:[{parts:[{text:`Lee en voz alta, con acento de España, de forma natural y ${CFG.rate<.85?'despacio':'a ritmo tranquilo'}: ${t}`}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:CFG.nVoice||'Kore'}}}}})});
+    if(r.ok){const j=await r.json();const p=((j.candidates&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).find(x=>x.inlineData||x.inline_data);if(p){const d=(p.inlineData||p.inline_data).data;ttsCache.set(t,d);return d}}
+    const e=await r.json().catch(()=>({}));last={status:r.status,msg:(e.error&&e.error.message)||('Errore '+r.status)}}
+  throw last||{msg:'Voce non disponibile'}}
+function playPCM(b64){return new Promise(res=>{const bin=atob(b64),n=bin.length>>1,f=new Float32Array(n);for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>=32768)v-=65536;f[i]=v/32768}
+  if(!actx)unlock();const buf=actx.createBuffer(1,n,24000);buf.getChannelData(0).set(f);stopAudio();src=actx.createBufferSource();src.buffer=buf;src.connect(actx.destination);src.onended=()=>{src=null;res()};if(actx.state==='suspended')actx.resume();src.start(0)})}
+async function speakAI(t){if(!CFG.natural||!CFG.key)return speak(t);const id=++seqId;try{speechSynthesis.cancel()}catch(e){}
+  try{const d=await naturalPCM(t);if(id!==seqId)return;await playPCM(d)}
+  catch(e){if(id!==seqId)return;if(!ttsWarned){ttsWarned=true;toast(e&&e.status===429?'Voce naturale esaurita per oggi: uso la voce del telefono':'Voce naturale non disponibile: uso la voce del telefono')}speak(t)}}
 // ================= AI GRATUITA: Google Gemini =================
 const API='https://generativelanguage.googleapis.com/v1beta/';
 function rank(n){if(n==='gemini-flash-latest')return -100;if(n==='gemini-flash-lite-latest')return -99;let s=/preview/.test(n)?40:0;s+=/lite/.test(n)?5:0;const v=parseFloat((n.match(/gemini-(\d+(\.\d+)?)/)||[])[1]||0);return s-v}
@@ -452,7 +485,7 @@ const sys=()=>ME()+` Conversazione a voce. ${role()} Parla SOLO spagnolo adatto 
 function bubble(role,o){const d=document.createElement('div');d.className='m '+(role==='user'?'u':'a');
   if(role==='user'){d.textContent=o}else{d.append(o.reply||'');const tr=document.createElement('span');tr.className='tr';tr.textContent=o.it||'';tr.hidden=adv();d.append(tr);
     if(o.fix){const f=document.createElement('span');f.className='fix';f.textContent='✏️ '+o.fix;d.append(f)}
-    const a=document.createElement('div');a.className='acts';const b1=document.createElement('button');b1.textContent='🔊 Riascolta';b1.onclick=()=>speak(o.reply);const b2=document.createElement('button');b2.textContent='🇮🇹 Traduzione';b2.onclick=()=>{tr.hidden=!tr.hidden};a.append(b1,b2);d.append(a)}
+    const a=document.createElement('div');a.className='acts';const b1=document.createElement('button');b1.textContent='🔊 Riascolta';b1.onclick=()=>speakAI(o.reply);const b2=document.createElement('button');b2.textContent='🇮🇹 Traduzione';b2.onclick=()=>{tr.hidden=!tr.hidden};a.append(b1,b2);d.append(a)}
   $('chat').appendChild(d);d.scrollIntoView({behavior:'smooth',block:'end'});return d}
 function setMic(st,label){$('mic').className='mic'+(st?' '+st:'');$('micL').textContent=label;$('mic').textContent=st==='rec'?'■':st==='wait'?'…':'🎙️'}
 async function turn(userParts,shownText){busy=true;setMic('wait','Sto pensando…');let pend=null;if(shownText)pend=bubble('user',shownText);
@@ -460,14 +493,14 @@ async function turn(userParts,shownText){busy=true;setMic('wait','Sto pensando�
   try{const r=await ai(sys(),contents);if(!r||!r.reply)throw{msg:'Risposta vuota, riprova'};
     const heard=r.heard||shownText||'';if(pend)pend.textContent=heard;else bubble('user',heard||'(audio)');
     hist.push({role:'user',text:userParts[0].inline_data?('[messaggio vocale] '+heard):userParts[0].text},{role:'model',text:JSON.stringify({reply:r.reply})});
-    bubble('model',r);save(2);if(sc===0&&histDay===day){mark('voz',(S().voz||0)+1);renderScen()}speak(r.reply)}
+    bubble('model',r);save(2);if(sc===0&&histDay===day){mark('voz',(S().voz||0)+1);renderScen()}speakAI(r.reply)}
   catch(e){const m=aiErr(e);if(m)toast(m);if(pend)pend.remove()}
   busy=false;setMic('','Tocca e parla')}
 function resetChat(){hist=[];histSc=sc;histDay=day;$('chat').innerHTML='';stopSeq();
   if(!CFG.key){$('chat').innerHTML='<div class="box"><b>Manca la chiave AI gratuita.</b><p class="mut" style="margin:6px 0 10px">Si crea in un minuto con il tuo account Google.</p><button class="pri" id="toKey">Inseriscila nel Profilo</button></div>';$('toKey').onclick=()=>{go('prof');$('keyBox').scrollIntoView()};return}
   hist.push({role:'user',text:'(Inizia tu: presentati nel personaggio, saluta e fai la prima domanda. Nel campo heard metti una stringa vuota.)'});
   busy=true;setMic('wait','L\'AI sta iniziando…');
-  ai(sys(),hist.map(h=>({role:h.role,parts:[{text:h.text}]}))).then(r=>{if(!r||!r.reply)throw{msg:'Risposta vuota'};hist.push({role:'model',text:JSON.stringify({reply:r.reply})});bubble('model',r);speak(r.reply)})
+  ai(sys(),hist.map(h=>({role:h.role,parts:[{text:h.text}]}))).then(r=>{if(!r||!r.reply)throw{msg:'Risposta vuota'};hist.push({role:'model',text:JSON.stringify({reply:r.reply})});bubble('model',r);speakAI(r.reply)})
   .catch(e=>{const m=aiErr(e);if(m)$('chat').innerHTML='<p class="r bad">'+esc(m)+'</p>';hist=[]}).finally(()=>{busy=false;setMic('','Tocca e parla')})}
 // registrazione → WAV 16 kHz mono (formato che Gemini legge sempre)
 let rec=null,chunks=[],stream=null,t0=0,tick=null;
@@ -512,15 +545,23 @@ function fillModels(){const ms=[...new Set([CFG.model,...CFG.models].filter(Bool
 function renderProf(){const p=me();$('pName').textContent=NAME[who];$('pLvl').textContent=p.level||'—';$('pLvlD').textContent=p.level?LV[p.level][0]+': '+LV[p.level][1]:'Non hai ancora fatto il test.';
   const w=Object.keys(p.box).length,sure=Object.values(p.box).filter(v=>v>=4).length,st=streak(p);
   $('pStats').innerHTML=[[p.done.length+'/'+N,'sessioni'],[st+' gg','serie'],[w,'parole e frasi in ripasso'],[sure,'già sicure']].map(s=>`<div><b>${s[0]}</b><span class="mut">${s[1]}</span></div>`).join('');
-  $('key').value=CFG.key;$('rate').value=CFG.rate;$('rateV').textContent=CFG.rate+'×';fillModels()}
+  $('key').value=CFG.key;$('nat').checked=!!CFG.natural;$('nVoice').value=CFG.nVoice||'Kore';fillVoices();$('rate').value=CFG.rate;$('rateV').textContent=CFG.rate+'×';fillModels()}
 $('saveKey').onclick=async()=>{const k=$('key').value.trim();const m=$('keyMsg');if(!k){m.className='r bad';m.textContent='Incolla prima la chiave.';return}
   m.className='r';m.textContent='Controllo la chiave…';
-  try{const ms=await discover(k);if(!ms.length)throw{msg:'Nessun modello disponibile con questa chiave'};CFG.key=k;CFG.models=ms;if(!ms.includes(CFG.model))CFG.model=ms[0];saveCfg();
+  try{const ms=await discover(k);if(!ms.length)throw{msg:'Nessun modello disponibile con questa chiave'};CFG.key=k;CFG.models=ms;CFG.tts=[];if(!ms.includes(CFG.model))CFG.model=ms[0];saveCfg();
     const r=await ai('Rispondi brevemente.',[u('Saluta in spagnolo in 5 parole.')],false);m.className='r ok';m.textContent='✓ Funziona! L\'AI dice: '+String(r).trim();fillModels()}
   catch(e){m.className='r bad';m.textContent='✗ '+(e.msg||'Chiave non valida')}};
 $('model').onchange=()=>{CFG.model=$('model').value;saveCfg()};
-$('rate').oninput=()=>{CFG.rate=+$('rate').value;$('rateV').textContent=CFG.rate+'×';saveCfg()};
-$('tryV').onclick=()=>speak('Hola, me llamo '+NAME[who]+'. Vamos a vivir en Tenerife.');
+$('rate').oninput=()=>{CFG.rate=+$('rate').value;$('rateV').textContent=CFG.rate+'×';saveCfg();ttsCache.clear()};
+function fillVoices(){const opt=v=>`<option value="${esc(v.voiceURI)}">${vq(v)?'⭐ ':''}${esc(v.name)} · ${esc(v.lang)}${vq(v)===2?' (Premium)':vq(v)===1?' (Migliorata)':''}</option>`;
+  const h=esVoices.length?esVoices.map(opt).join(''):'<option>Nessuna voce spagnola trovata</option>';$('vSelA').innerHTML=h;$('vSelB').innerHTML=h;if(vA)$('vSelA').value=vA.voiceURI;if(vB)$('vSelB').value=vB.voiceURI}
+const sample='Hola, me llamo '+'{n}'+'. Vamos a vivir en Tenerife con nuestro gato.';
+$('vSelA').onchange=()=>{CFG.voiceA=$('vSelA').value;saveCfg();pickVoice();speak(sample.replace('{n}',NAME[who]))};
+$('vSelB').onchange=()=>{CFG.voiceB=$('vSelB').value;saveCfg();pickVoice();speak('¡Hola! ¿Qué tal? Yo soy tu vecino.',{b:1})};
+$('tryA').onclick=()=>speak(sample.replace('{n}',NAME[who]));$('tryB').onclick=()=>{seqId++;try{speechSynthesis.cancel()}catch(e){}deviceSay('¡Hola! ¿Qué tal? Yo soy tu vecino.',{b:1})};
+$('nat').onchange=()=>{CFG.natural=$('nat').checked;saveCfg();if(CFG.natural&&!CFG.key){toast('Prima inserisci la chiave AI qui sotto');}};
+$('nVoice').onchange=()=>{CFG.nVoice=$('nVoice').value;saveCfg();ttsCache.clear()};
+$('tryN').onclick=async()=>{if(!CFG.key){toast('Prima inserisci la chiave AI');return}const b=$('tryN');b.disabled=true;b.textContent='…';ttsWarned=false;const o=CFG.natural;CFG.natural=true;try{await speakAI('¡Hola '+NAME[who]+'! Soy tu profesora de español. ¿Empezamos?')}finally{CFG.natural=o;b.disabled=false;b.textContent='▶ Prova'}};
 $('bkCopy').onclick=async()=>{const t=btoa(unescape(encodeURIComponent(JSON.stringify({who,p:P}))));try{await navigator.clipboard.writeText(t);toast('Backup copiato: incollalo nelle Note o su WhatsApp')}catch(e){$('bkArea').hidden=false;$('bkTxt').value=t;toast('Copia il testo qui sotto')}};
 $('bkShow').onclick=()=>{$('bkArea').hidden=!$('bkArea').hidden};
 $('bkGo').onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($('bkTxt').value.trim()))));for(const k of ['andrea','patti'])if(o.p&&o.p[k]){P[k]=Object.assign(blank(),o.p[k]);ls.set('es-'+k,P[k])}toast('Backup ripristinato');$('bkArea').hidden=true;renderAll()}catch(e){toast('Backup non valido')}};
