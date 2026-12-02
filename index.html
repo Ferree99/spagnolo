@@ -161,7 +161,7 @@ details.rule{margin:6px 0 10px}details.rule summary{font-weight:600;cursor:point
   </section>
   <section class="sec" id="s-parla">
     <h2 style="font-size:28px">Parla con l'AI</h2>
-    <div class="seg" id="mode"><button data-m="live">🔴 Dal vivo</button><button data-m="walkie">✉️ Messaggi vocali</button></div>
+    <div class="seg" id="mode" hidden><button data-m="live">🔴 Dal vivo</button><button data-m="walkie">✉️ Messaggi vocali</button></div>
     <p class="mut" id="modeD"></p>
     <div class="scen" id="scen"></div>
     <div class="mis" id="mis" hidden></div>
@@ -182,7 +182,7 @@ details.rule{margin:6px 0 10px}details.rule summary{font-weight:600;cursor:point
         <p class="r" id="keyMsg"></p>
         <label class="mut" for="model">Modello</label><select id="model"></select>
       </div>
-      <div class="box" id="groqBox"><h3>Trascrizione precisa (consigliata)</h3>
+      <div class="box" id="groqBox" hidden><h3>Trascrizione precisa (consigliata)</h3>
         <p class="mut" style="margin-top:0">Per i <b>Messaggi vocali</b>: usa Whisper, il riconoscimento vocale più preciso, bloccato sullo spagnolo. Così non trasforma più le tue parole in italiano e ti corregge su quello che hai detto davvero. Gratis, chiave a parte (1 minuto).</p>
         <ol class="steps"><li>Apri <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> e accedi (anche con Google)</li><li>Tocca “Create API Key”, dai un nome qualsiasi e copiala</li><li>Incollala qui sotto e tocca “Salva e prova”</li></ol>
         <input id="gkey" type="password" placeholder="Chiave Groq (inizia con gsk_…)" autocomplete="off">
@@ -549,20 +549,21 @@ JSON: {"title":"titolo breve in spagnolo","lines":[{"s":"A","name":"nome","es":"
       Q.querySelector('.opts').onclick=e=>{const bt=e.target.closest('button');if(!bt||Q.dataset.lock)return;Q.dataset.lock=1;const good=+bt.dataset.j===+q.a;if(good)ok++;else errs.push({q:q.q,a:q.o[bt.dataset.j],c:q.o[+q.a]||'',w:q.why||''});bt.classList.add(good?'ok':'bad');const right=Q.querySelector(`.opts button[data-j="${+q.a}"]`);if(right)right.classList.add('ok');setTimeout(()=>{Q.dataset.lock='';i++;show()},good?900:1600)}};show()};
   if(qs.length)intro();else Q.innerHTML='<p class="mut">Questo dialogo non ha domande: crea un nuovo dialogo.</p>'};
 // ---- missione a voce + resoconto ----
-function logTurn(r,t){if(sc!==0||!t||!t.trim())return;const s=S();s.vozLog=(s.vozLog||[]).concat({r,t:t.trim()}).slice(-60);save()}
-async function makeReport(){const s=S(),log=s.vozLog||[];if(log.filter(x=>x.r==='u').length<3)throw{msg:'Parla ancora un po\' prima del resoconto (almeno 3 interventi)'};
+let convLog=[];
+function logTurn(r,t){if(!t||!t.trim())return;convLog.push({r,t:t.trim()});if(sc!==0)return;const s=S();s.vozLog=(s.vozLog||[]).concat({r,t:t.trim()}).slice(-60);save()}
+async function makeReport(given,min=3){const s=S(),mis=sc===0,log=given||s.vozLog||[];if(log.filter(x=>x.r==='u').length<min)throw{msg:'Parla ancora un po\' prima del resoconto (almeno '+min+' interventi)'};
   const tr=log.map(x=>(x.r==='u'?'STUDENTE: ':'TUTOR: ')+x.t).join('\n');
-  const r=await ai(ME(),[u(`Ecco la trascrizione di una conversazione di pratica in spagnolo sul tema "${D[day-1].t}" (le frasi dello studente sono trascritte automaticamente e potrebbero essere leggermente imprecise):
+  const r=await ai(ME(),[u(`Ecco la trascrizione di una conversazione di pratica in spagnolo (${mis?'missione del giorno sul tema "'+D[day-1].t+'"':'situazione: '+SC[sc][0].replace(/^\S+\s/,'')}) (le frasi dello studente sono trascritte automaticamente e potrebbero essere leggermente imprecise):
 ${tr.slice(-6000)}
-Fai un resoconto onesto e utile in italiano. JSON: {"voto":numero da 1 a 10,"sintesi":"2 frasi su com'è andata","bene":["cosa ha fatto bene"],"errori":[{"detto":"cosa ha detto lo studente","corretto":"forma corretta in spagnolo","perche":"spiegazione breve"}],"parole":["parole o frasi del giorno che ha usato"],"consigli":["2-3 consigli concreti per la prossima volta"]}`)],true,{fast:1});
-  if(!r||!r.sintesi)throw{msg:'Resoconto non ricevuto, riprova'};const was=isDone('voz');s.voz_rep=Object.assign(r,{at:Date.now()});s.vozRep=1;if(!was&&isDone('voz')){save(10);toast('Missione compiuta! +10 XP');checkDay()}else save();updHeads();return r}
+Fai un resoconto onesto e utile in italiano. JSON: {"voto":numero da 1 a 10,"sintesi":"2 frasi su com'è andata","bene":["cosa ha fatto bene"],"errori":[{"detto":"cosa ha detto lo studente","corretto":"forma corretta in spagnolo","perche":"spiegazione breve"}],"parole":["parole o espressioni utili che ha usato bene"],"consigli":["2-3 consigli concreti per la prossima volta"]}`)],true,{fast:1});
+  if(!r||!r.sintesi)throw{msg:'Resoconto non ricevuto, riprova'};const p=me();p.reports=[{at:Date.now(),sc:SC[sc][0],day,r}].concat(p.reports||[]).slice(0,30);if(!mis){save();return r}const was=isDone('voz');s.voz_rep=Object.assign(r,{at:Date.now()});s.vozRep=1;if(!was&&isDone('voz')){save(10);toast('Missione compiuta! +10 XP');checkDay()}else save();updHeads();return r}
 function repHTML(r){if(!r)return'';return `<div class="rep"><div class="rh"><b>Resoconto della chiacchierata</b><span class="vote">${esc(r.voto)}/10</span></div><p>${esc(r.sintesi)}</p>
   ${r.bene&&r.bene.length?`<b>👍 Bene</b><ul>${r.bene.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
   ${r.errori&&r.errori.length?`<b>✏️ Da correggere</b><div class="errs">${r.errori.map(e=>`<div class="er"><div>Tu: <s>${esc(e.detto)}</s></div><div>Giusto: <b>${esc(e.corretto)}</b></div><div class="why">💡 ${esc(e.perche)}</div></div>`).join('')}</div>`:''}
-  ${r.parole&&r.parole.length?`<p class="mut" style="margin:8px 0 4px">Parole di oggi usate: ${r.parole.map(esc).join(', ')}</p>`:''}
+  ${r.parole&&r.parole.length?`<p class="mut" style="margin:8px 0 4px">Espressioni usate bene: ${r.parole.map(esc).join(', ')}</p>`:''}
   ${r.consigli&&r.consigli.length?`<b>🎯 Per la prossima volta</b><ul>${r.consigli.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</div>`}
-BODY.voz=b=>{const s=S(),c=s.voz||0;b.innerHTML=`<p style="margin-top:0">Una conversazione con l'AI sul tema <b>${esc(D[day-1].t)}</b>. Usa le parole e le frasi di oggi. Alla fine chiedi il resoconto: ti dice cosa hai detto bene e cosa sbagli.</p><p class="mut">Interventi: ${Math.min(c,6)}/6 ${c>=6?'✓':''} · Resoconto: ${s.voz_rep?'✓':'da fare'}</p><div class="row"><button class="pri" id="vGo">🎙️ ${c?'Continua':'Inizia'} la missione</button>${c>=3?'<button id="vRep">📋 Resoconto</button>':''}</div><div id="vR">${repHTML(s.voz_rep)}</div>`;
-  $('vGo').onclick=()=>{sc=0;go('parla');renderScen();if(mode==='walkie'&&(!hist.length||histSc!==0||histDay!==day))resetChat()};
+BODY.voz=b=>{const s=S(),c=s.voz||0;b.innerHTML=`<p style="margin-top:0">Una conversazione con l'AI sul tema <b>${esc(D[day-1].t)}</b>. Usa le parole e le frasi di oggi. Parli dal vivo con il tutor; quando tocchi ■ per finire ricevi il resoconto: cosa hai detto bene e cosa sbagli.</p><p class="mut">Interventi: ${Math.min(c,6)}/6 ${c>=6?'✓':''} · Resoconto: ${s.voz_rep?'✓':'da fare'}</p><div class="row"><button class="pri" id="vGo">🎙️ ${c?'Continua':'Inizia'} la missione</button>${c>=3?'<button id="vRep">📋 Resoconto</button>':''}</div><div id="vR">${repHTML(s.voz_rep)}</div>`;
+  $('vGo').onclick=()=>{if(lv.on&&sc!==0)liveStop();if(sc!==0)$('chat').innerHTML='';sc=0;go('parla');renderScen()};
   const vr=$('vRep');if(vr)vr.onclick=async()=>{vr.disabled=true;vr.textContent='Analizzo la conversazione…';try{await makeReport();BODY.voz(b)}catch(e){const m=aiErr(e);if(m)toast(m);vr.disabled=false;vr.textContent='📋 Resoconto'}}};
 // ---- dettato ----
 BODY.det=b=>{const fs=fr(day);
@@ -615,11 +616,11 @@ const SC=[
  ["🚗 Concessionaria","Sei il direttore di una concessionaria di auto premium a Tenerife e valuti un candidato con esperienza in eventi Porsche."],
  ["🍣 Ristorante","Sei il proprietario di un ristorante a Los Cristianos e cerchi una responsabile di sala."],
  ["🧑‍🏫 Prof libero","Sei un insegnante di spagnolo paziente: chiacchieri di qualsiasi cosa e lo studente può farti domande."]];
-let sc=0,hist=[],busy=false,histSc=-1,histDay=-1;
-function renderScen(){$('scen').innerHTML=SC.map((s,i)=>`<button data-i="${i}" class="${i===sc?'on':''}">${esc(s[0])}</button>`).join('');
-  const m=$('mis');m.hidden=sc!==0;if(sc===0){const c=S().voz||0;m.innerHTML=`<div class="row" style="flex-wrap:nowrap"><span style="flex:1">Día ${day} · ${esc(D[day-1].t)} · interventi ${Math.min(c,6)}/6${S().vozRep?' · resoconto ✓':''}</span>${c>=3?'<button id="misRep" style="min-height:36px;font-size:14px;flex:none">📋 Resoconto</button>':''}</div>`;
+let sc=SC.length-1,hist=[],busy=false,histSc=-1,histDay=-1;const ORDER=[SC.length-1,...SC.map((_,i)=>i).slice(0,SC.length-1)];
+function renderScen(){$('scen').innerHTML=ORDER.map(i=>`<button data-i="${i}" class="${i===sc?'on':''}">${esc(SC[i][0])}</button>`).join('');
+  const m=$('mis');m.hidden=sc!==0;if(sc===0){const c=S().voz||0;m.innerHTML=`<div class="row" style="flex-wrap:nowrap"><span style="flex:1">Día ${day} · ${esc(D[day-1].t)} · interventi ${Math.min(c,6)}/6${S().vozRep?' · resoconto ✓':''}</span></div><div class="mut" style="font-size:13px">Almeno 6 interventi, poi tocca ■ per finire: arriva il resoconto.</div>`;
   const mr=$('misRep');if(mr)mr.onclick=async()=>{if(lv.on)liveStop();mr.disabled=true;mr.textContent='Analizzo…';try{const r=await makeReport();const d=document.createElement('div');d.className='m a';d.style.maxWidth='100%';d.innerHTML=repHTML(r);$('chat').appendChild(d);stick(true);renderScen()}catch(e){const x=aiErr(e);if(x)toast(x);mr.disabled=false;mr.textContent='📋 Resoconto'}}}}
-$('scen').onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;sc=+b.dataset.i;renderScen();if(mode==='live'){const w=lv.on;if(w)liveStop();$('chat').innerHTML='';if(w)liveStart()}else resetChat()};
+$('scen').onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;const prev=sc;if(lv.on)liveStop();sc=+b.dataset.i;renderScen();if(prev!==sc&&!$('chat').querySelector('.rep'))$('chat').innerHTML=''};
 const role=()=>sc===0?`Gioco di ruolo realistico a Tenerife sul tema "${D[day-1].t}": scegli tu una situazione concreta legata al tema e interpreta un personaggio del posto (dillo nella prima battuta). Fai domande che spingano lo studente a usare queste parole e frasi di oggi: ${todayWords().concat(fr(day)).map(w=>w.es).join(', ')}. Dopo circa 7 scambi chiudi la scena e nel campo fix fai un bilancio in italiano: cosa ha detto bene e cosa migliorare.`:SC[sc][1];
 const sys=()=>ME()+` Conversazione a voce. ${role()} Parla SOLO spagnolo adatto al livello indicato, massimo 3 frasi brevi, resta nel personaggio e chiudi con una domanda per continuare. Rispondi SOLO con JSON: {"heard":"trascrizione LETTERALE di ciò che lo studente ha detto davvero nell'ultimo messaggio, CON tutti i suoi errori di grammatica, parole sbagliate, parole italiane ed esitazioni: NON correggere, NON migliorare, NON indovinare (se una parte non si capisce scrivi [?])","reply":"la tua risposta in spagnolo","it":"traduzione italiana della tua risposta","fix":"se l'ultimo messaggio dello studente contiene errori di grammatica, vocabolario o pronuncia evidente, pronuncia sbagliata (j, g, rr, z/c, ll, ñ, vocali, accento tonico) oppure parole in italiano, spiega in italiano in 1-2 frasi come dirlo correttamente e scrivi la frase corretta; sii esigente; altrimenti stringa vuota"}`;
 // scorrimento automatico: la chat ha un suo riquadro che segue l'ultimo messaggio (a meno che tu stia rileggendo più su)
@@ -687,9 +688,9 @@ $('msg').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('sendT').click()
 $('reset').onclick=()=>{if(!busy)resetChat()};
 
 // ================= CONVERSAZIONE DAL VIVO (Gemini Live, audio in tempo reale) =================
-let mode=CFG.mode||'live',ws=null,lv={on:false};
+let mode='live',ws=null,lv={on:false};
 function renderMode(){[...$('mode').children].forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
-  $('modeD').textContent=mode==='live'?'Come una telefonata: parli quando vuoi, il tutor ti ascolta dal vivo, ti risponde subito e ti corregge anche la pronuncia.':(CFG.groq?'Trascrizione precisa attiva. ':'')+'Tocca il microfono, parla, tocca di nuovo per inviare. Vedi la trascrizione di ciò che hai detto e la correzione scritta.';
+  $('modeD').textContent=mode==='live'?'Come una telefonata: tocca ▶, parla quando vuoi, il tutor ti risponde subito e ti corregge. Tocca ■ per finire e ricevere il resoconto.':(CFG.groq?'Trascrizione precisa attiva. ':'')+'Tocca il microfono, parla, tocca di nuovo per inviare. Vedi la trascrizione di ciò che hai detto e la correzione scritta.';
   $('walkie').style.display=mode==='walkie'?'contents':'none';$('liveCtl').style.display=mode==='live'?'contents':'none'}
 $('mode').onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;if(lv.on)liveStop();mode=b.dataset.m;CFG.mode=mode;saveCfg();renderMode();$('chat').innerHTML='';hist=[];if(mode==='walkie')resetChat()};
 $('hp').checked=!!CFG.hp;$('hp').onchange=()=>{CFG.hp=$('hp').checked;saveCfg()};
@@ -710,7 +711,7 @@ async function liveStart(){if(!CFG.key){aiErr({msg:'nokey'});return}unlock();sto
   let models;try{models=await liveModels()}catch(e){liveUI('','Errore di rete: riprova');return}
   if(!models.length){liveUI('','');toast('La tua chiave non ha modelli "dal vivo": uso i messaggi vocali');mode='walkie';renderMode();resetChat();return}
   let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){liveUI('','');toast('Permesso microfono negato: attivalo in Impostazioni → Safari → Microfono');return}
-  lv={on:true,stream,next:0,srcs:[],uB:null,aB:null,turns:0,heard:'',mi:0,models};liveConnect()}
+  lv={on:true,stream,next:0,srcs:[],uB:null,aB:null,turns:0,heard:'',mi:0,models,sc};convLog=[];liveConnect()}
 function liveConnect(){const m=lv.models[lv.mi];if(!m){liveStop();toast('Conversazione dal vivo non disponibile ora (limite gratuito?). Prova i messaggi vocali.');return}
   ws=new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='+encodeURIComponent(CFG.key));
   let ready=false;
@@ -738,8 +739,13 @@ function micOn(){if(actx.state==='suspended')actx.resume();const srcN=actx.creat
     const bytes=new Uint8Array(o.buffer);let bin='';for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));
     ws.send(JSON.stringify({realtimeInput:{audio:{data:btoa(bin),mimeType:'audio/pcm;rate=16000'}}}))};
   srcN.connect(proc);proc.connect(mute);mute.connect(actx.destination);lv.nodes=[srcN,proc,mute]}
-function liveStop(){const was=lv.on;lv.on=false;try{ws&&ws.close()}catch(e){}ws=null;(lv.nodes||[]).forEach(n=>{try{n.disconnect()}catch(e){}});if(lv.stream)lv.stream.getTracks().forEach(t=>t.stop());(lv.srcs||[]).forEach(x=>{try{x.stop()}catch(e){}});
-  liveUI('',was?'Conversazione finita. Tocca per ricominciare':'Tocca per iniziare: poi parla liberamente')}
+function liveStop(){const was=lv.on;if(was){if(lv.uB)endUserTurn();if(lv.aB){logTurn('a',lv.aB.textContent);lv.aB=null}}lv.on=false;try{ws&&ws.close()}catch(e){}ws=null;(lv.nodes||[]).forEach(n=>{try{n.disconnect()}catch(e){}});if(lv.stream)lv.stream.getTracks().forEach(t=>t.stop());(lv.srcs||[]).forEach(x=>{try{x.stop()}catch(e){}});
+  liveUI('',was?'Conversazione finita. Tocca ▶ per ricominciare':'Tocca ▶ per iniziare: poi parla liberamente');if(was)recap()}
+async function recap(){const log=convLog.slice(),n=log.filter(x=>x.r==='u').length,d=document.createElement('div');d.className='m a';d.style.maxWidth='100%';$('chat').appendChild(d);
+  if(n<2){d.textContent='Conversazione troppo breve per il resoconto: la prossima volta parla almeno un paio di volte.';stick(true);return}
+  d.textContent='📋 Preparo il resoconto della conversazione…';stick(true);
+  try{const r=await makeReport(log,2);d.innerHTML=repHTML(r);renderScen();updHeads()}catch(e){const m=aiErr(e);d.innerHTML='';const p=document.createElement('p');p.className='r bad';p.style.margin='0 0 8px';p.textContent='Resoconto non riuscito: '+(m||'errore');const b=document.createElement('button');b.className='pri';b.textContent='↺ Riprova il resoconto';b.onclick=()=>{d.remove();convLog=log;recap()};d.append(p,b)}
+  stick(true)}
 $('liveB').onclick=()=>{if(lv.on)liveStop();else liveStart()};
 renderMode();
 // ================= TEST DI LIVELLO =================
@@ -787,7 +793,7 @@ $('ov').onclick=e=>{const b=e.target.closest('button');if(!b)return;who=b.datase
 // ================= NAVIGAZIONE =================
 function go(t){cur=t;stopSeq();document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.sec').forEach(s=>s.classList.toggle('on',s.id==='s-'+t));
   $('talk').classList.toggle('on',t==='parla');document.body.classList.toggle('parla',t==='parla');window.scrollTo(0,0);
-  if(t==='rip')renderRip();if(t==='prof')renderProf();if(t==='oggi')renderSteps();if(t!=='parla'&&lv.on)liveStop();if(t==='parla'){renderScen();renderMode();if(mode==='walkie'&&!hist.length&&!busy)resetChat()}}
+  if(t==='rip')renderRip();if(t==='prof')renderProf();if(t==='oggi')renderSteps();if(t!=='parla'&&lv.on)liveStop();if(t==='parla'){renderScen();renderMode()}}
 document.querySelector('nav.tabs').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
 function renderAll(){renderTop();renderDay();if(cur==='prof')renderProf();if(cur==='rip')renderRip()}
 if(!who)$('ov').hidden=false;
