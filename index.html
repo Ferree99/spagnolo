@@ -289,14 +289,37 @@ const CFG=Object.assign({key:'',model:'',models:[],rate:.9,voiceA:'',voiceB:'',n
 let who=ls.get('es-who'),day=todayN,cur='oggi',openStep=null;
 const me=()=>P[who||'andrea'],lvl=()=>me().level||'A0',adv=()=>['A2','B1'].includes(me().level);
 const S=()=>me().sess[day]||(me().sess[day]={});
+for(const k of ['andrea','patti']){const p=P[k];if(!p.gfix){Object.values(p.gram||{}).forEach(g=>{delete g.ex});p.dlg={};p.gfix=1;ls.set('es-'+k,p)}}
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2200)}
 function touch(){const t=ymd(td());if(!me().days.includes(t))me().days.push(t)}
 function save(xp=0){me().xp+=xp;touch();ls.set('es-'+who,me());renderTop()}
 const saveCfg=()=>ls.set('es-cfg',CFG);
 function streak(p){const s=new Set(p.days);let d=td(),n=0;if(!s.has(ymd(d)))d=new Date(d.getFullYear(),d.getMonth(),d.getDate()-1);while(s.has(ymd(d))){n++;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()-1)}return n}
-const todayWords=()=>D[day-1].w.concat(me().extra[day]||[]);
+const FEM={patti:1};const fem=()=>!!FEM[who];
+// frasi con genere: [versione maschile, versione femminile] (spagnolo, italiano)
+const GEN={
+"Soy italiano y vivo en Tenerife.":[["Soy italiano y vivo en Tenerife.","Sono italiano e vivo a Tenerife."],["Soy italiana y vivo en Tenerife.","Sono italiana e vivo a Tenerife."]],
+"Encantada de conocerte.":[["Encantado de conocerte.","Piacere di conoscerti."],["Encantada de conocerte.","Piacere di conoscerti."]],
+"Vivo con mi novia y nuestro gato.":[["Vivo con mi novia y nuestro gato.","Vivo con la mia ragazza e il nostro gatto."],["Vivo con mi novio y nuestro gato.","Vivo con il mio ragazzo e il nostro gatto."]],
+"Mi pareja también es italiana.":[["Mi pareja también es italiana.","Anche la mia compagna è italiana."],["Mi pareja también es italiano.","Anche il mio compagno è italiano."]],
+"Estoy constipado, no embarazado.":[["Estoy constipado, no embarazado.","Sono raffreddato, non incinto."],["Estoy constipada, no embarazada.","Sono raffreddata, non incinta."]],
+"Estoy muy contento de estar aquí.":[["Estoy muy contento de estar aquí.","Sono molto contento di essere qui."],["Estoy muy contenta de estar aquí.","Sono molto contenta di essere qui."]],
+"Mi novia es muy simpática.":[["Mi novia es muy simpática.","La mia ragazza è molto simpatica."],["Mi novio es muy simpático.","Il mio ragazzo è molto simpatico."]],
+"Estoy dado de alta como autónomo.":[["Estoy dado de alta como autónomo.","Sono registrato come autonomo."],["Estoy dada de alta como autónoma.","Sono registrata come autonoma."]],
+"Soy alérgico a la penicilina.":[["Soy alérgico a la penicilina.","Sono allergico alla penicillina."],["Soy alérgica a la penicilina.","Sono allergica alla penicillina."]],
+"Soy instructora de pilates.":[["Soy instructor de pilates.","Sono istruttore di pilates."],["Soy instructora de pilates.","Sono istruttrice di pilates."]],
+"Estoy un poco nervioso por la entrevista.":[["Estoy un poco nervioso por la entrevista.","Sono un po' nervoso per il colloquio."],["Estoy un poco nerviosa por la entrevista.","Sono un po' nervosa per il colloquio."]],
+"Me pongo nervioso cuando hablo rápido.":[["Me pongo nervioso cuando hablo rápido.","Divento nervoso quando parlo veloce."],["Me pongo nerviosa cuando hablo rápido.","Divento nervosa quando parlo veloce."]],
+"Estoy orgullosa de nosotros.":[["Estoy orgulloso de nosotros.","Sono orgoglioso di noi."],["Estoy orgullosa de nosotros.","Sono orgogliosa di noi."]],
+"Ayer fui a la playa con Patti.":[["Ayer fui a la playa con Patti.","Ieri sono andato in spiaggia con Patti."],["Ayer fui a la playa con Andrea.","Ieri sono andata in spiaggia con Andrea."]],
+"No pude dormir por el calor.":[["No pude dormir por el calor.","Non sono riuscito a dormire per il caldo."],["No pude dormir por el calor.","Non sono riuscita a dormire per il caldo."]],
+"Cuando era pequeño jugaba al fútbol.":[["Cuando era pequeño jugaba al fútbol.","Da piccolo giocavo a calcio."],["Cuando era pequeña jugaba al fútbol.","Da piccola giocavo a calcio."]],
+"estoy cansado":[["estoy cansado","sono stanco"],["estoy cansada","sono stanca"]],
+"me mudé":[["me mudé","mi sono trasferito"],["me mudé","mi sono trasferita"]],
+"encantado/a":[["encantado","piacere (detto da un uomo)"],["encantada","piacere (detto da una donna)"]]};
+const todayWords=()=>D[day-1].w.map(pers).concat(me().extra[day]||[]);
 const other=()=>who==='patti'?'Andrea':'Patti';
-const pers=f=>({es:f.es.replace('llamo Andrea','llamo '+NAME[who]).replace('con Patti','con '+other()),it:f.it.replace('chiamo Andrea','chiamo '+NAME[who]).replace('con Patti','con '+other())});
+const pers=f=>{const g=GEN[f.es];if(g){const v=g[fem()?1:0];return{es:v[0],it:v[1]}}return{es:f.es.replace('llamo Andrea','llamo '+NAME[who]).replace('con Patti','con '+other()),it:f.it.replace('chiamo Andrea','chiamo '+NAME[who]).replace('con Patti','con '+other())}};
 const fr=d=>D[d-1].f.map(pers);
 // ================= VOCE =================
 // 1) voce del telefono (gratis, offline): scelta dall'utente nel Profilo
@@ -358,7 +381,7 @@ async function ai(system,contents,json=true,opt={}){
   throw last}
 const u=t=>({role:'user',parts:[{text:t}]});
 function aiErr(e){if(e&&e.msg==='nokey'){toast('Prima inserisci la chiave AI gratuita nel Profilo');go('prof');setTimeout(()=>$('keyBox').scrollIntoView({behavior:'smooth'}),100);return ''}return (e&&e.msg)||'Errore AI'}
-const ME=()=>`Lo studente si chiama ${NAME[who]}, è italiano e si trasferisce a Tenerife a gennaio 2027 con la compagna/il compagno e il gatto. Il suo livello è ${LVAI[lvl()]}.`;
+const ME=()=>fem()?`La studentessa si chiama Patti, è una DONNA italiana di 28 anni e si trasferisce a Tenerife a gennaio 2027 con il suo compagno Andrea e il gatto. Ha lavorato nella ristorazione e negli eventi automotive di lusso, fa pilates. IMPORTANTE: usa SEMPRE il femminile quando ti rivolgi a lei (cansada, lista, bienvenida, encantada…) e in tutte le frasi in prima persona negli esercizi e negli esempi (soy italiana, estoy contenta, mi novio). Il suo livello è ${LVAI[lvl()]}.`:`Lo studente si chiama Andrea, è un UOMO italiano di 27 anni e si trasferisce a Tenerife a gennaio 2027 con la sua compagna Patti e il gatto. Ha esperienza da idraulico/elettricista, architettura ed eventi automotive di lusso. Usa il maschile quando ti rivolgi a lui e nelle frasi in prima persona (soy italiano, estoy cansado, mi novia). Il suo livello è ${LVAI[lvl()]}.`;
 // ================= HERO =================
 function renderTop(){
   $('whoBtn').textContent=(NAME[who]||'—')+' · '+(me().level||'?');
