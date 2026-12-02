@@ -182,6 +182,11 @@ details.rule{margin:6px 0 10px}details.rule summary{font-weight:600;cursor:point
         <p class="r" id="keyMsg"></p>
         <label class="mut" for="model">Modello</label><select id="model"></select>
       </div>
+      <div class="box" id="groqBox"><h3>Trascrizione precisa (consigliata)</h3>
+        <p class="mut" style="margin-top:0">Per i <b>Messaggi vocali</b>: usa Whisper, il riconoscimento vocale più preciso, bloccato sullo spagnolo. Così non trasforma più le tue parole in italiano e ti corregge su quello che hai detto davvero. Gratis, chiave a parte (1 minuto).</p>
+        <ol class="steps"><li>Apri <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> e accedi (anche con Google)</li><li>Tocca “Create API Key”, dai un nome qualsiasi e copiala</li><li>Incollala qui sotto e tocca “Salva e prova”</li></ol>
+        <input id="gkey" type="password" placeholder="Chiave Groq (inizia con gsk_…)" autocomplete="off">
+        <div class="row" style="margin-top:10px"><button class="pri" id="saveG">Salva e prova</button></div><p class="r" id="gMsg"></p></div>
       <div class="box" id="voiceBox"><h3>Voce</h3>
         <label class="row" style="justify-content:space-between;font-weight:600;flex-wrap:nowrap">Voce naturale nella conversazione (Google)<input type="checkbox" id="nat" style="width:28px;height:28px;flex:none"></label>
         <p class="mut" style="margin:4px 0 8px">Molto più umana. Usa la chiave AI gratuita, quindi ha un limite giornaliero: quando finisce, l'app passa da sola alla voce del telefono.</p>
@@ -629,11 +634,11 @@ function bubble(role,o){const d=document.createElement('div');d.className='m '+(
   $('chat').appendChild(d);stick(true);return d}
 let waitT=null;function setMic(st,label){clearInterval(waitT);$('mic').className='mic'+(st?' '+st:'');$('micL').textContent=label;$('mic').textContent=st==='rec'?'■':st==='wait'?'…':'🎙️';
   if(st==='wait'){const t0=Date.now();waitT=setInterval(()=>{const s2=Math.round((Date.now()-t0)/1000);$('micL').textContent=label+' '+s2+'s'+(s2>12?' (la connessione è lenta)':'')},1000)}}
-async function turn(userParts,shownText){busy=true;setMic('wait','Sto pensando…');let pend=null;if(shownText)pend=bubble('user',shownText);
+async function turn(userParts,shownText,exact){busy=true;setMic('wait','Sto pensando…');let pend=null;if(shownText)pend=bubble('user',shownText);
   const contents=hist.map(h=>({role:h.role,parts:[{text:h.text}]}));contents.push({role:'user',parts:userParts});
   try{const r=await ai(sys(),contents,true,{lite:1,timeout:contents.some(x=>x.parts.some(p=>p.inline_data))?35000:20000});if(!r||!r.reply)throw{msg:'Risposta vuota, riprova'};
-    const heard=r.heard||shownText||'';if(pend)pend.textContent=heard;else bubble('user',heard||'(audio)');
-    hist.push({role:'user',text:userParts[0].inline_data?('[messaggio vocale] '+heard):userParts[0].text},{role:'model',text:JSON.stringify({reply:r.reply})});logTurn('u',heard);logTurn('a',r.reply);
+    const heard=(exact?shownText:r.heard)||shownText||'';if(pend)pend.textContent=heard;else bubble('user',heard||'(audio)');
+    hist.push({role:'user',text:userParts[0].inline_data||exact?('[messaggio vocale] '+heard):userParts[0].text},{role:'model',text:JSON.stringify({reply:r.reply})});logTurn('u',heard);logTurn('a',r.reply);
     bubble('model',r);save(2);if(sc===0&&histDay===day){mark('voz',(S().voz||0)+1);renderScen()}speakAI(r.reply)}
   catch(e){const m=aiErr(e);if(m)toast(m);if(pend)pend.remove()}
   busy=false;setMic('','Tocca e parla')}
@@ -654,8 +659,18 @@ async function startRec(){unlock();stopSeq();
 function stopRec(){clearInterval(tick);if(rec&&rec.state!=='inactive')rec.stop();if(stream)stream.getTracks().forEach(t=>t.stop())}
 async function onStop(){const blob=new Blob(chunks,{type:(rec&&rec.mimeType)||'audio/mp4'});rec=null;if(Date.now()-t0<700){setMic('','Troppo breve: tocca e parla');return}
   setMic('wait','Sto ascoltando…');
-  try{const b64=await toWav(blob);await turn([{inline_data:{mime_type:'audio/wav',data:b64}},{text:'(Messaggio vocale dello studente: trascrivilo in "heard" e rispondi.)'}])}
+  try{const b64=await toWav(blob);
+    if(CFG.groq){let txt=null;try{setMic('wait','Trascrivo…');txt=await whisper(b64)}catch(e){toast('Trascrizione precisa non disponibile: '+(e.msg||'errore')+'. Uso Gemini.')}
+      if(txt!==null){if(!txt.trim()){busy=false;setMic('','Non ho sentito niente: riprova');return}
+        await turn([{text:`(Messaggio vocale dello studente. Trascrizione automatica precisa e letterale, forzata in spagnolo: "${txt.trim()}". Rispondi a questa frase e valutala così com'è, errori compresi. Nel campo heard ripeti esattamente questa trascrizione.)`}],txt.trim(),true);return}}
+    await turn([{inline_data:{mime_type:'audio/wav',data:b64}},{text:'(Messaggio vocale dello studente: trascrivilo in "heard" e rispondi.)'}])}
   catch(e){toast('Non sono riuscito a leggere l\'audio, riprova');busy=false;setMic('','Tocca e parla')}}
+async function whisper(b64){const bin=atob(b64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+  const fd=new FormData();fd.append('file',new Blob([u8],{type:'audio/wav'}),'voz.wav');fd.append('model','whisper-large-v3');fd.append('language','es');fd.append('response_format','json');fd.append('temperature','0');
+  fd.append('prompt','Transcripción literal de un estudiante italiano que aprende español. Escribe exactamente lo que dice, con sus errores, sin corregir ni traducir.');
+  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),20000);
+  let r;try{r=await fetch('https://api.groq.com/openai/v1/audio/transcriptions',{method:'POST',headers:{Authorization:'Bearer '+CFG.groq},body:fd,signal:ac.signal})}catch(e){throw{msg:e.name==='AbortError'?'troppo lenta':'nessuna connessione'}}finally{clearTimeout(to)}
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw{msg:(j.error&&j.error.message)||('errore '+r.status)};return j.text||''}
 async function toWav(blob){const buf=await blob.arrayBuffer(),AC=window.AudioContext||window.webkitAudioContext,ac=new AC();
   let audio;try{audio=await new Promise((res,rej)=>{const p=ac.decodeAudioData(buf,res,rej);if(p&&p.catch)p.catch(rej)})}finally{try{ac.close()}catch(e){}}
   const sr=16000,len=Math.max(1,Math.ceil(audio.duration*sr)),OC=window.OfflineAudioContext||window.webkitOfflineAudioContext,oc=new OC(1,len,sr);
@@ -674,7 +689,7 @@ $('reset').onclick=()=>{if(!busy)resetChat()};
 // ================= CONVERSAZIONE DAL VIVO (Gemini Live, audio in tempo reale) =================
 let mode=CFG.mode||'live',ws=null,lv={on:false};
 function renderMode(){[...$('mode').children].forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
-  $('modeD').textContent=mode==='live'?'Come una telefonata: parli quando vuoi, il tutor ti ascolta dal vivo, ti risponde subito e ti corregge anche la pronuncia.':'Tocca il microfono, parla, tocca di nuovo per inviare. Vedi la trascrizione di ciò che hai detto e la correzione scritta.';
+  $('modeD').textContent=mode==='live'?'Come una telefonata: parli quando vuoi, il tutor ti ascolta dal vivo, ti risponde subito e ti corregge anche la pronuncia.':(CFG.groq?'Trascrizione precisa attiva. ':'')+'Tocca il microfono, parla, tocca di nuovo per inviare. Vedi la trascrizione di ciò che hai detto e la correzione scritta.';
   $('walkie').style.display=mode==='walkie'?'contents':'none';$('liveCtl').style.display=mode==='live'?'contents':'none'}
 $('mode').onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;if(lv.on)liveStop();mode=b.dataset.m;CFG.mode=mode;saveCfg();renderMode();$('chat').innerHTML='';hist=[];if(mode==='walkie')resetChat()};
 $('hp').checked=!!CFG.hp;$('hp').onchange=()=>{CFG.hp=$('hp').checked;saveCfg()};
@@ -743,11 +758,15 @@ function fillModels(){const ms=[...new Set([CFG.model,...CFG.models].filter(Bool
 function renderProf(){const p=me();$('pName').textContent=NAME[who];$('pLvl').textContent=p.level||'—';$('pLvlD').textContent=p.level?LV[p.level][0]+': '+LV[p.level][1]:'Non hai ancora fatto il test.';
   const w=Object.keys(p.box).length,sure=Object.values(p.box).filter(v=>v>=4).length,st=streak(p);
   $('pStats').innerHTML=[[p.done.length+'/'+N,'sessioni'],[st+' gg','serie'],[w,'parole e frasi in ripasso'],[sure,'già sicure']].map(s=>`<div><b>${s[0]}</b><span class="mut">${s[1]}</span></div>`).join('');
-  $('key').value=CFG.key;$('nat').checked=!!CFG.natural;$('nVoice').value=CFG.nVoice||'Kore';fillVoices();$('rate').value=CFG.rate;$('rateV').textContent=CFG.rate+'×';fillModels()}
+  $('key').value=CFG.key;$('gkey').value=CFG.groq||'';$('nat').checked=!!CFG.natural;$('nVoice').value=CFG.nVoice||'Kore';fillVoices();$('rate').value=CFG.rate;$('rateV').textContent=CFG.rate+'×';fillModels()}
 $('saveKey').onclick=async()=>{const k=$('key').value.trim();const m=$('keyMsg');if(!k){m.className='r bad';m.textContent='Incolla prima la chiave.';return}
   m.className='r';m.textContent='Controllo la chiave…';
   try{const ms=await discover(k);if(!ms.length)throw{msg:'Nessun modello disponibile con questa chiave'};CFG.key=k;CFG.models=ms;CFG.tts=[];CFG.live=[];if(!ms.includes(CFG.model))CFG.model=ms[0];saveCfg();
     const r=await ai('Rispondi brevemente.',[u('Saluta in spagnolo in 5 parole.')],false);m.className='r ok';m.textContent='✓ Funziona! L\'AI dice: '+String(r).trim();fillModels()}
+  catch(e){m.className='r bad';m.textContent='✗ '+(e.msg||'Chiave non valida')}};
+$('saveG').onclick=async()=>{const k=$('gkey').value.trim(),m=$('gMsg');if(!k){CFG.groq='';saveCfg();m.className='r';m.textContent='Trascrizione precisa disattivata.';return}m.className='r';m.textContent='Controllo la chiave…';
+  try{const r=await fetch('https://api.groq.com/openai/v1/models',{headers:{Authorization:'Bearer '+k}});const j=await r.json().catch(()=>({}));if(!r.ok)throw{msg:(j.error&&j.error.message)||('Errore '+r.status)};
+    if(!(j.data||[]).some(x=>/whisper/.test(x.id)))throw{msg:'Whisper non disponibile con questa chiave'};CFG.groq=k;saveCfg();m.className='r ok';m.textContent='✓ Funziona! Ora i messaggi vocali usano la trascrizione precisa.'}
   catch(e){m.className='r bad';m.textContent='✗ '+(e.msg||'Chiave non valida')}};
 $('model').onchange=()=>{CFG.model=$('model').value;saveCfg()};
 $('rate').oninput=()=>{CFG.rate=+$('rate').value;$('rateV').textContent=CFG.rate+'×';saveCfg();ttsCache.clear()};
