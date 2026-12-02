@@ -83,14 +83,20 @@ nav.tabs button.on{color:var(--seat)}
 .scen button{flex:none;font-size:14px;font-weight:600;border:1.5px solid var(--line);background:var(--bg);border-radius:99px;min-height:40px}
 .scen button.on{border-color:var(--sea);background:var(--sea);color:#fff}
 .mis{background:var(--sea2);border-radius:14px;padding:10px 14px;margin-top:8px;font-size:15px}
-.chat{display:flex;flex-direction:column;gap:10px;margin:12px 0;min-height:200px;padding-bottom:230px}
+.chat{display:flex;flex-direction:column;gap:10px;margin:12px 0;min-height:200px}
+body.parla .hero{display:none}
+body.parla #s-parla.on{position:fixed;left:0;right:0;top:0;bottom:calc(var(--talkH,170px) + 60px + env(safe-area-inset-bottom));padding:calc(env(safe-area-inset-top) + 12px) max(4vw,14px) 0;display:flex;flex-direction:column;max-width:760px;margin:0 auto;z-index:6;background:var(--bg)}
+body.parla #s-parla.on .chat{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin:8px 0 0;padding:4px 2px 12px;min-height:0}
+body.parla #s-parla.on>h2{font-size:24px!important}
+body.parla #s-parla.on:has(.chat .m) #modeD,body.parla #s-parla.on:has(.chat .m)>h2{display:none}
+body.parla #s-parla.on .mis{flex:none;padding:6px 12px;font-size:14px}body.parla #s-parla.on .scen{flex:none}
 .m{max-width:88%;padding:10px 14px;border-radius:18px;white-space:pre-wrap}
 .m.u{align-self:flex-end;background:var(--sea);color:#fff;border-bottom-right-radius:4px}
 .m.a{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
 .m .tr{display:block;color:var(--mut);font-size:14px;margin-top:6px}
 .m .fix{display:block;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);color:var(--bad);font-size:14px}
 .m .acts{display:flex;gap:6px;margin-top:8px}.m .acts button{min-height:32px;padding:0 10px;font-size:13px;background:var(--sea2)}
-.talk{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));display:none;flex-direction:column;align-items:center;gap:6px;padding:16px 0 10px;background:linear-gradient(transparent,var(--bg) 26%);z-index:7}
+.talk{position:fixed;left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom));display:none;flex-direction:column;align-items:center;gap:6px;padding:10px 0 10px;background:var(--bg);border-top:1px solid var(--line);z-index:7}
 .talk.on{display:flex}
 .mic{width:84px;height:84px;border-radius:50%;background:var(--sea);color:#fff;font-size:34px;box-shadow:0 6px 20px rgba(10,95,143,.35)}
 .mic.rec{background:var(--cor);animation:pulse 1.2s infinite}.mic.wait{background:var(--mut)}
@@ -493,10 +499,11 @@ function renderScen(){$('scen').innerHTML=SC.map((s,i)=>`<button data-i="${i}" c
 $('scen').onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;sc=+b.dataset.i;renderScen();if(mode==='live'){const w=lv.on;if(w)liveStop();$('chat').innerHTML='';if(w)liveStart()}else resetChat()};
 const role=()=>sc===0?`Gioco di ruolo realistico a Tenerife sul tema "${D[day-1].t}": scegli tu una situazione concreta legata al tema e interpreta un personaggio del posto (dillo nella prima battuta). Fai domande che spingano lo studente a usare queste parole e frasi di oggi: ${todayWords().concat(fr(day)).map(w=>w.es).join(', ')}. Dopo circa 7 scambi chiudi la scena e nel campo fix fai un bilancio in italiano: cosa ha detto bene e cosa migliorare.`:SC[sc][1];
 const sys=()=>ME()+` Conversazione a voce. ${role()} Parla SOLO spagnolo adatto al livello indicato, massimo 3 frasi brevi, resta nel personaggio e chiudi con una domanda per continuare. Rispondi SOLO con JSON: {"heard":"trascrizione LETTERALE di ciò che lo studente ha detto davvero nell'ultimo messaggio, CON tutti i suoi errori di grammatica, parole sbagliate, parole italiane ed esitazioni: NON correggere, NON migliorare, NON indovinare (se una parte non si capisce scrivi [?])","reply":"la tua risposta in spagnolo","it":"traduzione italiana della tua risposta","fix":"se l'ultimo messaggio dello studente contiene errori di grammatica, vocabolario o pronuncia evidente, pronuncia sbagliata (j, g, rr, z/c, ll, ñ, vocali, accento tonico) oppure parole in italiano, spiega in italiano in 1-2 frasi come dirlo correttamente e scrivi la frase corretta; sii esigente; altrimenti stringa vuota"}`;
-// scorrimento automatico della chat: segue l'ultimo messaggio, a meno che tu non stia rileggendo più in alto
-let follow=true,stickRaf=0;
-addEventListener('scroll',()=>{if(cur!=='parla')return;const gap=document.documentElement.scrollHeight-(scrollY+innerHeight);follow=gap<260},{passive:true});
-function stick(force){if(force)follow=true;if(!follow||stickRaf)return;stickRaf=requestAnimationFrame(()=>{stickRaf=0;window.scrollTo(0,document.documentElement.scrollHeight)})}
+// scorrimento automatico: la chat ha un suo riquadro che segue l'ultimo messaggio (a meno che tu stia rileggendo più su)
+let follow=true,stickRaf=0;const chatEl=$('chat');
+chatEl.addEventListener('scroll',()=>{follow=chatEl.scrollHeight-chatEl.scrollTop-chatEl.clientHeight<120},{passive:true});
+function stick(force){if(force)follow=true;if(!follow||stickRaf)return;stickRaf=requestAnimationFrame(()=>{stickRaf=0;chatEl.scrollTop=chatEl.scrollHeight})}
+new ResizeObserver(()=>document.documentElement.style.setProperty('--talkH',$('talk').offsetHeight+'px')).observe($('talk'));
 function bubble(role,o){const d=document.createElement('div');d.className='m '+(role==='user'?'u':'a');
   if(role==='user'){d.textContent=o}else{d.append(o.reply||'');const tr=document.createElement('span');tr.className='tr';tr.textContent=o.it||'';tr.hidden=adv();d.append(tr);
     if(o.fix){const f=document.createElement('span');f.className='fix';f.textContent='✏️ '+o.fix;d.append(f)}
@@ -641,7 +648,7 @@ $('switchWho').onclick=$('whoBtn').onclick=()=>{$('ov').hidden=false};
 $('ov').onclick=e=>{const b=e.target.closest('button');if(!b)return;who=b.dataset.w;ls.set('es-who',who);$('ov').hidden=true;card=null;hist=[];$('chat').innerHTML='';openStep=null;renderAll()};
 // ================= NAVIGAZIONE =================
 function go(t){cur=t;stopSeq();document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.sec').forEach(s=>s.classList.toggle('on',s.id==='s-'+t));
-  $('talk').classList.toggle('on',t==='parla');window.scrollTo(0,0);
+  $('talk').classList.toggle('on',t==='parla');document.body.classList.toggle('parla',t==='parla');window.scrollTo(0,0);
   if(t==='rip')nextCard();if(t==='prof')renderProf();if(t==='oggi')renderSteps();if(t!=='parla'&&lv.on)liveStop();if(t==='parla'){renderScen();renderMode();if(mode==='walkie'&&!hist.length&&!busy)resetChat()}}
 document.querySelector('nav.tabs').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
 function renderAll(){renderTop();renderDay();if(cur==='prof')renderProf();if(cur==='rip')nextCard()}
