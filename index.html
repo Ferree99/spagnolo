@@ -83,7 +83,7 @@ nav.tabs button.on{color:var(--seat)}
 .scen button{flex:none;font-size:14px;font-weight:600;border:1.5px solid var(--line);background:var(--bg);border-radius:99px;min-height:40px}
 .scen button.on{border-color:var(--sea);background:var(--sea);color:#fff}
 .mis{background:var(--sea2);border-radius:14px;padding:10px 14px;margin-top:8px;font-size:15px}
-.chat{display:flex;flex-direction:column;gap:10px;margin:12px 0;min-height:200px;padding-bottom:150px}
+.chat{display:flex;flex-direction:column;gap:10px;margin:12px 0;min-height:200px;padding-bottom:230px}
 .m{max-width:88%;padding:10px 14px;border-radius:18px;white-space:pre-wrap}
 .m.u{align-self:flex-end;background:var(--sea);color:#fff;border-bottom-right-radius:4px}
 .m.a{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
@@ -493,11 +493,15 @@ function renderScen(){$('scen').innerHTML=SC.map((s,i)=>`<button data-i="${i}" c
 $('scen').onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;sc=+b.dataset.i;renderScen();if(mode==='live'){const w=lv.on;if(w)liveStop();$('chat').innerHTML='';if(w)liveStart()}else resetChat()};
 const role=()=>sc===0?`Gioco di ruolo realistico a Tenerife sul tema "${D[day-1].t}": scegli tu una situazione concreta legata al tema e interpreta un personaggio del posto (dillo nella prima battuta). Fai domande che spingano lo studente a usare queste parole e frasi di oggi: ${todayWords().concat(fr(day)).map(w=>w.es).join(', ')}. Dopo circa 7 scambi chiudi la scena e nel campo fix fai un bilancio in italiano: cosa ha detto bene e cosa migliorare.`:SC[sc][1];
 const sys=()=>ME()+` Conversazione a voce. ${role()} Parla SOLO spagnolo adatto al livello indicato, massimo 3 frasi brevi, resta nel personaggio e chiudi con una domanda per continuare. Rispondi SOLO con JSON: {"heard":"trascrizione LETTERALE di ciò che lo studente ha detto davvero nell'ultimo messaggio, CON tutti i suoi errori di grammatica, parole sbagliate, parole italiane ed esitazioni: NON correggere, NON migliorare, NON indovinare (se una parte non si capisce scrivi [?])","reply":"la tua risposta in spagnolo","it":"traduzione italiana della tua risposta","fix":"se l'ultimo messaggio dello studente contiene errori di grammatica, vocabolario o pronuncia evidente, pronuncia sbagliata (j, g, rr, z/c, ll, ñ, vocali, accento tonico) oppure parole in italiano, spiega in italiano in 1-2 frasi come dirlo correttamente e scrivi la frase corretta; sii esigente; altrimenti stringa vuota"}`;
+// scorrimento automatico della chat: segue l'ultimo messaggio, a meno che tu non stia rileggendo più in alto
+let follow=true,stickRaf=0;
+addEventListener('scroll',()=>{if(cur!=='parla')return;const gap=document.documentElement.scrollHeight-(scrollY+innerHeight);follow=gap<260},{passive:true});
+function stick(force){if(force)follow=true;if(!follow||stickRaf)return;stickRaf=requestAnimationFrame(()=>{stickRaf=0;window.scrollTo(0,document.documentElement.scrollHeight)})}
 function bubble(role,o){const d=document.createElement('div');d.className='m '+(role==='user'?'u':'a');
   if(role==='user'){d.textContent=o}else{d.append(o.reply||'');const tr=document.createElement('span');tr.className='tr';tr.textContent=o.it||'';tr.hidden=adv();d.append(tr);
     if(o.fix){const f=document.createElement('span');f.className='fix';f.textContent='✏️ '+o.fix;d.append(f)}
     const a=document.createElement('div');a.className='acts';const b1=document.createElement('button');b1.textContent='🔊 Riascolta';b1.onclick=()=>speakAI(o.reply);const b2=document.createElement('button');b2.textContent='🇮🇹 Traduzione';b2.onclick=()=>{tr.hidden=!tr.hidden};a.append(b1,b2);d.append(a)}
-  $('chat').appendChild(d);d.scrollIntoView({behavior:'smooth',block:'end'});return d}
+  $('chat').appendChild(d);stick(true);return d}
 function setMic(st,label){$('mic').className='mic'+(st?' '+st:'');$('micL').textContent=label;$('mic').textContent=st==='rec'?'■':st==='wait'?'…':'🎙️'}
 async function turn(userParts,shownText){busy=true;setMic('wait','Sto pensando…');let pend=null;if(shownText)pend=bubble('user',shownText);
   const contents=hist.map(h=>({role:h.role,parts:[{text:h.text}]}));contents.push({role:'user',parts:userParts});
@@ -560,7 +564,7 @@ REGOLE:
 - ${lvl()==='A0'||lvl()==='A1'?'Lo studente è principiante: parla lentamente e, se non capisce, ripeti in modo più semplice e dai la traduzione italiana.':'Parla a velocità naturale e usa espressioni idiomatiche.'}
 Inizia tu presentandoti nel personaggio con una domanda semplice.`;
 function liveUI(st,t){const b=$('liveB');b.className='mic'+(st?' '+st:'');b.textContent=st==='live'?'■':st==='talking'?'■':st==='wait'?'…':'▶';$('liveL').textContent=t}
-function liveBubble(role){const d=document.createElement('div');d.className='m '+(role==='user'?'u':'a');$('chat').appendChild(d);return d}
+function liveBubble(role){const d=document.createElement('div');d.className='m '+(role==='user'?'u':'a');$('chat').appendChild(d);stick(true);return d}
 async function liveStart(){if(!CFG.key){aiErr({msg:'nokey'});return}unlock();stopSeq();liveUI('wait','Mi collego…');$('chat').innerHTML='';
   let models;try{models=await liveModels()}catch(e){liveUI('','Errore di rete: riprova');return}
   if(!models.length){liveUI('','');toast('La tua chiave non ha modelli "dal vivo": uso i messaggi vocali');mode='walkie';renderMode();resetChat();return}
@@ -574,8 +578,8 @@ function liveConnect(){const m=lv.models[lv.mi];if(!m){liveStop();toast('Convers
     if(msg.setupComplete){ready=true;CFG.liveOk=m;saveCfg();ws.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:'(Inizia tu la conversazione adesso.)'}]}],turnComplete:true}}));micOn();liveUI('talking','Il tutor sta parlando…');return}
     const sc2=msg.serverContent;if(!sc2)return;
     if(sc2.interrupted){lv.srcs.forEach(x=>{try{x.stop()}catch(e){}});lv.srcs=[];lv.next=0}
-    if(sc2.inputTranscription&&sc2.inputTranscription.text){if(!lv.uB){lv.uB=liveBubble('user');lv.aB=null}lv.heard+=sc2.inputTranscription.text;lv.uB.textContent=lv.heard.trim();lv.uB.scrollIntoView({block:'end'})}
-    if(sc2.outputTranscription&&sc2.outputTranscription.text){if(lv.uB){endUserTurn()}if(!lv.aB)lv.aB=liveBubble('a');lv.aB.textContent+=sc2.outputTranscription.text;lv.aB.scrollIntoView({block:'end'})}
+    if(sc2.inputTranscription&&sc2.inputTranscription.text){if(!lv.uB){lv.uB=liveBubble('user');lv.aB=null}lv.heard+=sc2.inputTranscription.text;lv.uB.textContent=lv.heard.trim();stick()}
+    if(sc2.outputTranscription&&sc2.outputTranscription.text){if(lv.uB){endUserTurn()}if(!lv.aB)lv.aB=liveBubble('a');lv.aB.textContent+=sc2.outputTranscription.text;stick()}
     const parts=(sc2.modelTurn&&sc2.modelTurn.parts)||[];for(const p of parts){const id=p.inlineData||p.inline_data;if(id&&id.data){if(lv.uB)endUserTurn();playChunk(id.data)}}
     if(sc2.turnComplete){lv.aB=null}};
   ws.onclose=ev=>{if(!lv.on)return;if(!ready){lv.mi++;liveConnect();return}
