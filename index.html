@@ -182,8 +182,8 @@ details.rule{margin:6px 0 10px}details.rule summary{font-weight:600;cursor:point
         <p class="r" id="keyMsg"></p>
         <label class="mut" for="model">Modello</label><select id="model"></select>
       </div>
-      <div class="box" id="groqBox" hidden><h3>Trascrizione precisa (consigliata)</h3>
-        <p class="mut" style="margin-top:0">Per i <b>Messaggi vocali</b>: usa Whisper, il riconoscimento vocale più preciso, bloccato sullo spagnolo. Così non trasforma più le tue parole in italiano e ti corregge su quello che hai detto davvero. Gratis, chiave a parte (1 minuto).</p>
+      <div class="box" id="groqBox"><h3>Riserva AI gratuita (consigliata)</h3>
+        <p class="mut" style="margin-top:0">Quando finisce il limite gratuito di Google, lezioni, esercizi, dialoghi e resoconti passano da soli a Groq, un altro servizio gratuito (fino a ~1.000 richieste al giorno, senza carta di credito). La conversazione dal vivo resta su Google.</p>
         <ol class="steps"><li>Apri <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> e accedi (anche con Google)</li><li>Tocca “Create API Key”, dai un nome qualsiasi e copiala</li><li>Incollala qui sotto e tocca “Salva e prova”</li></ol>
         <input id="gkey" type="password" placeholder="Chiave Groq (inizia con gsk_…)" autocomplete="off">
         <div class="row" style="margin-top:10px"><button class="pri" id="saveG">Salva e prova</button></div><p class="r" id="gMsg"></p></div>
@@ -374,11 +374,13 @@ async function ai(system,contents,json=true,opt={}){
   if(!CFG.key)throw{msg:'nokey'};
   let order=[...new Set([CFG.model,...CFG.models,'gemini-flash-latest','gemini-flash-lite-latest'].filter(Boolean))];
   if(opt.lite)order=[...new Set([...order.filter(m=>/lite/.test(m)),'gemini-flash-lite-latest',...order])];
-  order=order.filter(m=>!(CFG.slow&&CFG.slow[m]>Date.now())).concat(order.filter(m=>CFG.slow&&CFG.slow[m]>Date.now())).slice(0,3);let last={msg:'Errore'};const T0=Date.now();
+  const busyM=m=>(CFG.slow&&CFG.slow[m]>Date.now())||(CFG.q&&CFG.q[m]>Date.now());
+  order=order.filter(m=>!busyM(m)).slice(0,6);let last={msg:'Errore'};const T0=Date.now();
+  if(!order.length)last={status:429,msg:'quota'};
   for(const m of order){
     const body={contents,systemInstruction:{parts:[{text:system}]},generationConfig:{temperature:.8}};if(json)body.generationConfig.responseMimeType='application/json';
     const tc=opt.fast||json?thinkCfg(m):null;if(tc)body.generationConfig.thinkingConfig=tc;
-    if(Date.now()-T0>50000)break;
+    if(Date.now()-T0>45000)break;
     const ac=new AbortController(),to=setTimeout(()=>ac.abort(),opt.timeout||25000);
     let r;try{r=await fetch(API+'models/'+m+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':CFG.key},body:JSON.stringify(body),signal:ac.signal})}
     catch(e){clearTimeout(to);if(e&&e.name==='AbortError'){CFG.slow=Object.assign({},CFG.slow,{[m]:Date.now()+3600e3});saveCfg();last={msg:'L\'AI ci mette troppo a rispondere: riprova'};continue}throw{msg:'Nessuna connessione a internet'}}
@@ -387,8 +389,24 @@ async function ai(system,contents,json=true,opt={}){
       if(m!==CFG.model){CFG.model=m;saveCfg();fillModels()}const v=json?parseJ(t):t;if(json&&!v){last={msg:'Risposta non valida, riprova'};continue}return v}
     const e=await r.json().catch(()=>({}));last={status:r.status,msg:(e.error&&e.error.message)||('Errore '+r.status)};
     if(r.status===400&&tc&&/think/i.test(last.msg)){CFG.noThink=Object.assign({},CFG.noThink,{[m]:1});saveCfg();return ai(system,contents,json,opt)}
+    if(r.status===429){const daily=/per.?day|PerDay|daily/i.test(last.msg);CFG.q=Object.assign({},CFG.q,{[m]:daily?nextReset():Date.now()+65e3});saveCfg();continue}
     if((r.status===400&&/api key|API_KEY/i.test(last.msg))||r.status===401||r.status===403)break}
-  if(last.status===429)last.msg='Limite gratuito raggiunto per ora: riprova tra un minuto (o domani).';
+  const noAudio=!contents.some(c=>c.parts.some(p=>p.inline_data));
+  if(CFG.groq&&noAudio&&(last.status===429||last.status>=500||/troppo|quota/i.test(last.msg)))try{return await groqChat(system,contents,json)}catch(e){last.msg2=e.msg}
+  if(last.status===429)last.msg=CFG.groq?'Limite gratuito raggiunto su Google e sulla riserva Groq: riprova più tardi.':'Limite gratuito di Google raggiunto per oggi. Attiva la “Riserva AI gratuita” nel Profilo (1 minuto) per continuare.';
+  throw last}
+// i limiti giornalieri di Google si azzerano a mezzanotte in California (le 9:00 in Italia)
+function nextReset(){const d=new Date();const r=new Date(d);r.setHours(9,5,0,0);if(r<=d)r.setDate(r.getDate()+1);return r.getTime()}
+async function groqModels(){if(CFG.gm&&CFG.gm.length)return CFG.gm;const r=await fetch('https://api.groq.com/openai/v1/models',{headers:{Authorization:'Bearer '+CFG.groq}});const j=await r.json().catch(()=>({}));if(!r.ok)throw{msg:(j.error&&j.error.message)||('Errore '+r.status)};
+  const ids=(j.data||[]).map(x=>x.id),pref=['openai/gpt-oss-120b','llama-3.3-70b-versatile','moonshotai/kimi-k2-instruct','openai/gpt-oss-20b','llama-3.1-8b-instant'];
+  CFG.gm=pref.filter(p=>ids.includes(p)).concat(ids.filter(i=>/llama|gpt-oss|qwen/.test(i)&&!pref.includes(i)&&!/guard|whisper|tts|vision/.test(i))).slice(0,4);saveCfg();return CFG.gm}
+async function groqChat(system,contents,json){const ms=await groqModels();let last={msg:'Riserva AI non disponibile'};
+  const msgs=[{role:'system',content:system+(json?' Rispondi solo con JSON valido.':'')}].concat(contents.map(c=>({role:c.role==='model'?'assistant':'user',content:c.parts.map(p=>p.text||'').join('\n')})));
+  for(const m of ms){if(CFG.gq&&CFG.gq[m]>Date.now())continue;const body={model:m,messages:msgs,temperature:.7};if(json)body.response_format={type:'json_object'};if(/gpt-oss/.test(m))body.reasoning_effort='low';
+    const ac=new AbortController(),to=setTimeout(()=>ac.abort(),30000);let r;
+    try{r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+CFG.groq},body:JSON.stringify(body),signal:ac.signal})}catch(e){clearTimeout(to);last={msg:'Riserva AI lenta o offline'};continue}clearTimeout(to);
+    const j=await r.json().catch(()=>({}));if(r.ok){const t=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'';const v=json?parseJ(t):t;if(v)return v;last={msg:'Risposta non valida'};continue}
+    last={status:r.status,msg:(j.error&&j.error.message)||('Errore '+r.status)};if(r.status===429){CFG.gq=Object.assign({},CFG.gq,{[m]:Date.now()+(/day/i.test(last.msg)?6*3600e3:65e3)});saveCfg()}if(r.status===401)break}
   throw last}
 const u=t=>({role:'user',parts:[{text:t}]});
 function aiErr(e){if(e&&e.msg==='nokey'){toast('Prima inserisci la chiave AI gratuita nel Profilo');go('prof');setTimeout(()=>$('keyBox').scrollIntoView({behavior:'smooth'}),100);return ''}return (e&&e.msg)||'Errore AI'}
@@ -430,7 +448,7 @@ function renderDay(){
   $('dt').textContent=`Día ${day} · ${l.t}`;$('dg').textContent=adv()?l.g2:l.g;
   const dt=new Date(2026,11,1+day);$('dd').textContent=dt.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})+(day===todayN?' · oggi':'');
   $('prev').disabled=day===1;$('next').disabled=day===N;renderSteps();drawWave();
-  if(CFG.key&&me().level&&!(G().exp&&G().topic===gTopic())){const d0=day;setTimeout(()=>{if(day===d0)loadExp().catch(()=>{})},2500)}}
+  if(CFG.key&&me().level&&day===todayN&&!(G().exp&&G().topic===gTopic())){const d0=day;setTimeout(()=>{if(day===d0)loadExp().catch(()=>{})},2500)}}
 function renderSteps(){const n=STEPS.filter(s=>isDone(s.k)).length;$('sessN').textContent=`${n}/${STEPS.length} tappe`;$('sessBar').style.width=n/STEPS.length*100+'%';
   $('steps').innerHTML=STEPS.map(s=>{const ok=isDone(s.k),c=S()[s.k]||0;return `<div class="step${ok?' ok':''}${openStep===s.k?' open':''}" data-k="${s.k}"><button class="sh"><span class="ic">${ok?'✓':s.ic}</span><span class="tt"><b>${s.t}</b><small>${s.d}</small></span><span class="st">${ok?'Fatto':s.need&&c?c+'/'+s.need:s.min+' min'}</span></button><div class="sb" id="sb-${s.k}"${openStep===s.k?'':' hidden'}></div></div>`}).join('');
   if(openStep)BODY[openStep]($('sb-'+openStep));renderBanner()}
@@ -447,7 +465,10 @@ BODY.rip=b=>{const p=me(),prev=D.filter(l=>l.n<day).flatMap(l=>l.w.concat(p.extr
   const g=ok=>{if(p.box[c.es])p.box[c.es]=ok?Math.min(5,p.box[c.es]+1):1;mark('rip',(S().rip||0)+1);if(!isDone('rip'))pick();else b.innerHTML='<p class="r ok">✓ Riscaldamento fatto. Apri la tappa successiva.</p>'};
   if(isDone('rip'))b.innerHTML='<p class="r ok">✓ Fatto. Puoi rifarlo dal Ripasso libero.</p>';else pick()};
 // ---- strumenti comuni: soglia, risultati salvati, riepilogo errori ----
-const passN=n=>Math.min(Math.ceil(n*.85),Math.max(1,n-1));
+const passN=n=>Math.max(1,Math.ceil(n*.7-1e-9));
+function lev(a,b){if(a===b)return 0;const m=a.length,n=b.length;if(Math.abs(m-n)>2)return 9;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+// giusto, oppure "quasi giusto" (un solo errore di battitura in parole lunghe)
+const close=(v,a)=>{const x=norm(v),y=norm(a);return x===y?2:(y.length>=6&&lev(x,y)<=1?1:0)};
 const R=k=>S()[k+'_r'];
 function saveRes(k,ok,n,errs){const s=S(),prev=s[k+'_r'],pass=ok>=passN(n);s[k+'_r']={ok,n,errs,pass,tries:((prev&&prev.tries)||0)+1,best:Math.max(ok,(prev&&prev.best)||0),at:Date.now()};
   if(pass&&!s[k])mark(k);else save();return pass}
@@ -501,11 +522,14 @@ Rispondi SOLO con JSON:
   try{return await gramBusy.exp}finally{gramBusy.exp=null}}
 async function loadEx(fresh){const g=G();if(!fresh&&g.ex&&g.ex.length)return g.ex;if(gramBusy.ex)return gramBusy.ex;
   gramBusy.ex=(async()=>{const e=await loadExp(),t=gTopic(),rule=e.sections.map(s=>s.h+': '+s.text+(s.table&&s.table.rows?' '+s.table.rows.map(r=>r.join(' ')).join('; '):'')).join(' | ');
-    const r=await ai(ME(),[u(`Crea 10 esercizi di completamento in spagnolo sulla regola "${t}", livello ${lvl()}. Usa SOLO quello che è stato spiegato in questa lezione: ${rule.slice(0,2500)}
+    const r=await ai(ME(),[u(`Crea 20 esercizi di completamento in spagnolo, tutti diversi tra loro, sulla regola "${t}", livello ${lvl()}. Usa SOLO quello che è stato spiegato in questa lezione: ${rule.slice(0,2500)}
 Varia persone, generi e numeri. Usa quando possibile queste parole: ${todayWords().map(w=>w.es).join(', ')}. Ogni frase ha UN solo spazio "___" e tra parentesi l'indizio (verbo all'infinito, persona o parola italiana).
 JSON: {"ex":[{"q":"frase con ___ (indizio)","a":"risposta esatta","alt":["altre risposte accettabili"],"it":"traduzione della frase completa","why":"perché, in italiano, citando la regola o la persona (max 18 parole)"}]}`)],true,{fast:1});
-    const ex=(r&&Array.isArray(r.ex)?r.ex:[]).filter(x=>x&&x.q&&x.a).slice(0,12);if(!ex.length)throw{msg:'Esercizi non ricevuti, riprova'};G().ex=ex;save();return ex})();
+    const ex=(r&&Array.isArray(r.ex)?r.ex:[]).filter(x=>x&&x.q&&x.a).slice(0,24);if(!ex.length)throw{msg:'Esercizi non ricevuti, riprova'};const g2=G();g2.ex=ex;g2.round=0;save();return ex})();
   try{return await gramBusy.ex}finally{gramBusy.ex=null}}
+function offlineEx(){const items=fr(day).concat(todayWords().filter(w=>w.es.split(' ').length>=2));const out=[];
+  shuf(items).forEach(f=>{const ws=f.es.split(' '),c=ws.map((w,i)=>({w,i})).filter(x=>norm(x.w).length>=3);if(!c.length)return;const k=c[Math.floor(Math.random()*c.length)];const q=ws.map((w,i)=>i===k.i?'___':w).join(' ');
+    out.push({q:q+' ('+f.it+')',a:k.w.replace(/[¿?¡!.,;:]/g,''),alt:[],it:f.it,why:'La frase completa è: '+f.es})});return out.slice(0,8)}
 function expHTML(e){return `<div class="gl"><h3>${esc(e.title||gTopic())}</h3>${e.idea?`<div class="idea">💡 ${esc(e.idea)}</div>`:''}
   ${(e.sections||[]).map((s,si)=>`<div class="gs"><h4><span>${si+1}</span>${esc(s.h)}</h4><p>${esc(s.text)}</p>
     ${s.table&&Array.isArray(s.table.rows)&&s.table.rows.length?`<div class="scroll"><table class="gt"><thead><tr>${(s.table.cols||[]).map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${s.table.rows.map(r=>`<tr>${r.map((c,ci)=>`<td${ci===1?' class="es"':''}>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:''}
@@ -513,16 +537,19 @@ function expHTML(e){return `<div class="gl"><h3>${esc(e.title||gTopic())}</h3>${
   ${e.traps&&e.traps.length?`<div class="traps"><b>⚠️ Attenzione, trappole per italiani</b><ul>${e.traps.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:''}
   ${e.memo?`<div class="memo">🧠 ${esc(e.memo)}</div>`:''}</div>`}
 BODY.gra=b=>{const g=G(),has=g.exp&&g.topic===gTopic();
-  b.innerHTML=`<p class="mut" style="margin-top:0">Argomento: <b>${esc(gTopic())}</b>. Prima leggi la lezione (con le tabelle), poi fai gli esercizi: servono 85% di risposte giuste.</p><div id="gL">${has?expHTML(g.exp):'<button class="pri" id="gE" style="width:100%">📘 Apri la lezione</button>'}</div><div class="box" id="gB"><h3>Esercizi</h3>${resHTML('gra')}<div class="row" style="margin-top:8px"><button class="pri" id="gX"${has?'':' disabled'}>${R('gra')?(R('gra').pass?'Altri esercizi':'Riprova con nuovi esercizi'):'Inizia gli esercizi'}</button></div>${has?'':'<p class="mut">Gli esercizi si sbloccano dopo la lezione.</p>'}</div>`;
+  b.innerHTML=`<p class="mut" style="margin-top:0">Argomento: <b>${esc(gTopic())}</b>. Prima leggi la lezione (con le tabelle), poi fai gli esercizi: servono 70% di risposte giuste.</p><div id="gL">${has?expHTML(g.exp):'<button class="pri" id="gE" style="width:100%">📘 Apri la lezione</button>'}</div><div class="box" id="gB"><h3>Esercizi</h3>${resHTML('gra')}<div class="row" style="margin-top:8px"><button class="pri" id="gX"${has?'':' disabled'}>${R('gra')?(R('gra').pass?'Altri esercizi':'Riprova'):'Inizia gli esercizi'}</button>${has&&g.ex&&g.round>=2?'<button id="gNew">✨ Nuova serie (AI)</button>':''}</div>${has?'':'<p class="mut">Gli esercizi si sbloccano dopo la lezione.</p>'}</div>`;
   b.onclick=e=>{const s=e.target.closest('[data-say]');if(s)speak(s.dataset.say)};
   const gE=$('gE');if(gE)gE.onclick=async()=>{gE.disabled=true;gE.textContent='Il prof sta preparando la lezione… (5-20 secondi)';
     try{await loadExp();loadEx().catch(()=>{});BODY.gra(b)}catch(e){const m=aiErr(e);gE.disabled=false;gE.textContent='Riprova: apri la lezione';if(m)toast(m)}};
   if(has&&!g.ex)loadEx().catch(()=>{});
+  const gN=$('gNew');if(gN)gN.onclick=async()=>{gN.disabled=true;gN.textContent='Preparo…';try{await loadEx(true);toast('Nuova serie di 20 esercizi pronta');BODY.gra(b)}catch(e){const m=aiErr(e);if(m)toast(m);gN.disabled=false;gN.textContent='✨ Nuova serie (AI)'}};
   $('gX').onclick=async()=>{const B=$('gB'),bt=$('gX');const fresh=!!R('gra');bt.disabled=true;bt.textContent='Preparo gli esercizi…';
-    let ex;try{ex=await loadEx(fresh&&!G().exFresh);G().exFresh=false}catch(e){const m=aiErr(e);bt.disabled=false;bt.textContent='Riprova';if(m)toast(m);return}
+    let pool,offline=false;try{pool=await loadEx(false)}catch(e){const m=aiErr(e);if(m===''){bt.disabled=false;bt.textContent='Riprova';return}pool=offlineEx();offline=true;toast('AI non disponibile: esercizi offline sulle frasi di oggi')}
+    const g=G(),half=pool.length>=16?Math.floor(pool.length/2):pool.length;let ex;
+    if(offline)ex=pool;else{const r0=(g.round||0)%Math.max(1,Math.floor(pool.length/half));ex=shuf(pool.slice(r0*half,r0*half+half)).slice(0,10);g.round=(g.round||0)+1;save()}
     B.innerHTML='<h3>Completa le frasi</h3><details class="rule"><summary>📘 Rivedi la regola</summary>'+expHTML(G().exp)+'</details>'+ex.map((x,i)=>`<div class="ex"><div>${i+1}. ${esc(x.q)}</div><input data-i="${i}" aria-label="Risposta ${i+1}" autocapitalize="off" autocorrect="off" spellcheck="false"></div>`).join('')+'<div class="row" style="margin-top:12px"><button class="pri" id="chk">Correggi</button></div>';
-    $('chk').onclick=()=>{let ok=0;const errs=[];ex.forEach((x,i)=>{const raw=B.querySelector(`input[data-i="${i}"]`).value,v=norm(raw),good=[x.a].concat(x.alt||[]).some(a=>norm(a)===v);if(good)ok++;else errs.push({q:x.q,a:raw,c:x.a,w:(x.why||'')+(x.it?' — '+x.it:'')})});
-      const pass=saveRes('gra',ok,ex.length,errs);G().ex=null;G().exFresh=true;loadEx(true).then(()=>{G().exFresh=true}).catch(()=>{});BODY.gra(b);$('gB').scrollIntoView({behavior:'smooth',block:'start'});toast(pass?`${ok}/${ex.length}: superato!`:`${ok}/${ex.length}: rivedi gli errori e riprova`)}}};
+    $('chk').onclick=()=>{let ok=0;const errs=[];ex.forEach((x,i)=>{const raw=B.querySelector(`input[data-i="${i}"]`).value,sc0=Math.max(...[x.a].concat(x.alt||[]).map(a=>close(raw,a))),good=sc0>0;if(good)ok++;if(sc0===1)toast('Quasi giusto: occhio all\'ortografia di “'+x.a+'”');else errs.push({q:x.q,a:raw,c:x.a,w:(x.why||'')+(x.it?' — '+x.it:'')})});
+      const pass=saveRes('gra',ok,ex.length,errs);BODY.gra(b);$('gB').scrollIntoView({behavior:'smooth',block:'start'});toast(pass?`${ok}/${ex.length}: superato!`:`${ok}/${ex.length}: rivedi gli errori e riprova`)}}};
 // ---- ascolto ----
 const MAXV=3;
 BODY.asc=b=>{const d=me().dlg[day],s=S();
@@ -572,7 +599,7 @@ BODY.det=b=>{const fs=fr(day);
     const show=()=>{if(i>=fs.length){saveRes('det',ok,fs.length,errs);intro();b.scrollIntoView({behavior:'smooth',block:'start'});return}
       const f=fs[i];b.innerHTML=`<p class="mut">Frase ${i+1}/${fs.length} · giuste ${ok}</p><div class="row"><button class="pri" id="dP">🔊 Ascolta</button><button id="dS">🐢 Lento</button></div><input id="dI" style="margin-top:10px" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Scrivi quello che senti"><div class="r" id="dR" style="margin-top:6px"></div><div class="row" style="margin-top:8px"><button class="sun" id="dK">Controlla</button></div>`;
       $('dP').onclick=()=>speak(f.es);$('dS').onclick=()=>speak(f.es,{rate:.65});setTimeout(()=>speak(f.es),300);
-      $('dK').onclick=()=>{const v=$('dI').value,good=norm(v)===norm(f.es);if(good)ok++;else errs.push({q:'🎧 '+f.it,a:v,c:f.es,h:diffHTML(v,f.es),w:'Le parole evidenziate sono quelle che hai scritto in modo diverso.'});
+      $('dK').onclick=()=>{const v=$('dI').value,nv=norm(v),nf=norm(f.es),good=nv===nf||lev(nv,nf)<=Math.floor(nf.length/15);if(good)ok++;else errs.push({q:'🎧 '+f.it,a:v,c:f.es,h:diffHTML(v,f.es),w:'Le parole evidenziate sono quelle che hai scritto in modo diverso.'});
         const r=$('dR');r.className='r '+(good?'ok':'bad');r.innerHTML=(good?'✓ Perfetto! ':'✗ Era: '+diffHTML(v,f.es)+' · ')+esc(f.it);$('dK').textContent='Avanti →';$('dK').onclick=()=>{i++;show()}};
       $('dI').onkeydown=e=>{if(e.key==='Enter')$('dK').click()}};show()};intro()};
 // ================= RIPASSO: QUIZ + FLASHCARD =================
@@ -772,7 +799,7 @@ $('saveKey').onclick=async()=>{const k=$('key').value.trim();const m=$('keyMsg')
   catch(e){m.className='r bad';m.textContent='✗ '+(e.msg||'Chiave non valida')}};
 $('saveG').onclick=async()=>{const k=$('gkey').value.trim(),m=$('gMsg');if(!k){CFG.groq='';saveCfg();m.className='r';m.textContent='Trascrizione precisa disattivata.';return}m.className='r';m.textContent='Controllo la chiave…';
   try{const r=await fetch('https://api.groq.com/openai/v1/models',{headers:{Authorization:'Bearer '+k}});const j=await r.json().catch(()=>({}));if(!r.ok)throw{msg:(j.error&&j.error.message)||('Errore '+r.status)};
-    if(!(j.data||[]).some(x=>/whisper/.test(x.id)))throw{msg:'Whisper non disponibile con questa chiave'};CFG.groq=k;saveCfg();m.className='r ok';m.textContent='✓ Funziona! Ora i messaggi vocali usano la trascrizione precisa.'}
+    CFG.groq=k;CFG.gm=[];saveCfg();await groqModels();m.className='r ok';m.textContent='✓ Riserva attiva ('+CFG.gm[0]+'). Se Google finisce il limite, l\'app continua con Groq.'}
   catch(e){m.className='r bad';m.textContent='✗ '+(e.msg||'Chiave non valida')}};
 $('model').onchange=()=>{CFG.model=$('model').value;saveCfg()};
 $('rate').oninput=()=>{CFG.rate=+$('rate').value;$('rateV').textContent=CFG.rate+'×';saveCfg();ttsCache.clear()};
