@@ -279,7 +279,7 @@ const parse=s=>s.split(';').map(p=>{const k=p.indexOf('=');return{es:p.slice(0,k
 D.forEach((d,i)=>{const x=(window.X||[])[i];d.w=d.w.concat(x?parse(x[0]):[]);d.f=x?parse(x[1]):[]});
 const N=D.length,$=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const norm=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[¿?¡!.,;:"'()]/g,'').replace(/\s+/g,' ').trim();
+const norm=s=>String(s??'').normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const td=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -548,7 +548,14 @@ BODY.gra=b=>{const g=G(),has=g.exp&&g.topic===gTopic();
     const g=G(),half=pool.length>=16?Math.floor(pool.length/2):pool.length;let ex;
     if(offline)ex=pool;else{const r0=(g.round||0)%Math.max(1,Math.floor(pool.length/half));ex=shuf(pool.slice(r0*half,r0*half+half)).slice(0,10);g.round=(g.round||0)+1;save()}
     B.innerHTML='<h3>Completa le frasi</h3><details class="rule"><summary>📘 Rivedi la regola</summary>'+expHTML(G().exp)+'</details>'+ex.map((x,i)=>`<div class="ex"><div>${i+1}. ${esc(x.q)}</div><input data-i="${i}" aria-label="Risposta ${i+1}" autocapitalize="off" autocorrect="off" spellcheck="false"></div>`).join('')+'<div class="row" style="margin-top:12px"><button class="pri" id="chk">Correggi</button></div>';
-    $('chk').onclick=()=>{let ok=0;const errs=[];ex.forEach((x,i)=>{const raw=B.querySelector(`input[data-i="${i}"]`).value,sc0=Math.max(...[x.a].concat(x.alt||[]).map(a=>close(raw,a))),good=sc0>0;if(good)ok++;if(sc0===1)toast('Quasi giusto: occhio all\'ortografia di “'+x.a+'”');else errs.push({q:x.q,a:raw,c:x.a,w:(x.why||'')+(x.it?' — '+x.it:'')})});
+    $('chk').onclick=async()=>{const ck=$('chk');ck.disabled=true;let ok=0,errs=[];const typo=[];
+      ex.forEach((x,i)=>{const raw=B.querySelector(`input[data-i="${i}"]`).value,sc0=[x.a].concat(x.alt||[]).some(a=>norm(a)===norm(raw))?2:0;if(sc0>0){ok++}else errs.push({q:x.q,a:raw,c:x.a,w:(x.why||'')+(x.it?' — '+x.it:'')})});
+      // seconda opinione: l'AI ricontrolla le risposte segnate come sbagliate (a volte ce n'è più di una giusta)
+      const todo=errs.filter(e=>e.a&&e.a.trim());if(todo.length){ck.textContent='Ricontrollo le risposte…';
+        try{const r=await ai('Sei un correttore di spagnolo preciso e severo ma giusto.',[u(`Per ogni esercizio dimmi se la risposta dello studente è grammaticalmente CORRETTA nel contesto (anche se diversa dalla soluzione proposta). Ignora maiuscole e accenti mancanti. JSON: {"ok":[true/false per ogni esercizio, nello stesso ordine]}
+${todo.map((e,i)=>`${i+1}. Frase: ${e.q} | Soluzione: ${e.c} | Studente: ${e.a}`).join('\n')}`)],true,{lite:1,timeout:15000});
+          const okA=r&&Array.isArray(r.ok)?r.ok:[];const keep=[];todo.forEach((e,i)=>{if(okA[i]===true)ok++;else keep.push(e)});errs=errs.filter(e=>!todo.includes(e)).concat(keep)}catch(e){}}
+      if(typo.length)toast('Quasi giusto: occhio all\'ortografia di “'+typo[0]+'”');
       const pass=saveRes('gra',ok,ex.length,errs);BODY.gra(b);$('gB').scrollIntoView({behavior:'smooth',block:'start'});toast(pass?`${ok}/${ex.length}: superato!`:`${ok}/${ex.length}: rivedi gli errori e riprova`)}}};
 // ---- ascolto ----
 const MAXV=3;
