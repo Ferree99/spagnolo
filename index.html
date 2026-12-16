@@ -451,7 +451,10 @@ function renderDay(){
   if(CFG.key&&me().level&&day===todayN&&!(G().exp&&G().topic===gTopic())){const d0=day;setTimeout(()=>{if(day===d0)loadExp().catch(()=>{})},2500)}}
 function renderSteps(){const n=STEPS.filter(s=>isDone(s.k)).length;$('sessN').textContent=`${n}/${STEPS.length} tappe`;$('sessBar').style.width=n/STEPS.length*100+'%';
   $('steps').innerHTML=STEPS.map(s=>{const ok=isDone(s.k),c=S()[s.k]||0;return `<div class="step${ok?' ok':''}${openStep===s.k?' open':''}" data-k="${s.k}"><button class="sh"><span class="ic">${ok?'✓':s.ic}</span><span class="tt"><b>${s.t}</b><small>${s.d}</small></span><span class="st">${ok?'Fatto':s.need&&c?c+'/'+s.need:s.min+' min'}</span></button><div class="sb" id="sb-${s.k}"${openStep===s.k?'':' hidden'}></div></div>`}).join('');
-  if(openStep)BODY[openStep]($('sb-'+openStep));renderBanner()}
+  if(openStep)safeBody(openStep);renderBanner()}
+function safeBody(k){const b=$('sb-'+k);if(!b)return;try{BODY[k](b)}catch(err){console.error(err);
+  b.innerHTML='<p class="r bad">Questa tappa non si è caricata bene (dati salvati rovinati).</p><button class="pri" id="fixStep" style="width:100%">↺ Ricarica la tappa</button>';
+  $('fixStep').onclick=()=>{const p=me();if(k==='gra'&&p.gram)delete p.gram[day];if(k==='asc'&&p.dlg)delete p.dlg[day];if(k==='par'&&p.extra)delete p.extra[day];save();safeBody(k)}}}
 $('steps').addEventListener('click',e=>{const h=e.target.closest('.sh');if(!h)return;const k=h.parentNode.dataset.k;stopSeq();openStep=openStep===k?null:k;renderSteps();if(openStep)setTimeout(()=>h.scrollIntoView({behavior:'smooth',block:'start'}),50)});
 $('prev').onclick=()=>{day--;openStep=null;renderDay()};$('next').onclick=()=>{day++;openStep=null;renderDay()};
 $('goTest').onclick=()=>{go('prof');startTest()};$('setA0').onclick=()=>{me().level='A0';save();renderAll();toast('Livello: principiante assoluto')};
@@ -507,6 +510,16 @@ BODY.fra=b=>{const fs=fr(day);
         $('cA').onclick=e=>{const x=e.target.closest('button');if(!x)return;pool.push(ans.splice(+x.dataset.j,1)[0]);draw()};
         $('cK').onclick=()=>{const said=ans.map(a=>a.t).join(' '),good=norm(said)===norm(f.es);if(good)ok++;else errs.push({q:f.it,a:said,c:f.es,h:diffHTML(said,f.es),w:'Le parole evidenziate erano nel posto sbagliato.'});
           const r=$('cR');r.className='r '+(good?'ok':'bad');r.innerHTML=good?'✓ Perfetto!':'✗ Corretto: '+diffHTML(said,f.es);speak(f.es);$('cK').textContent='Avanti →';$('cK').onclick=()=>{i++;show()}}};draw()};show()}};
+// ---- pulizia delle risposte AI: forme diverse (Google o Groq) diventano sempre la stessa struttura ----
+const arr=x=>Array.isArray(x)?x:(x==null||x===''?[]:[x]);
+const str=x=>x==null?'':typeof x==='string'?x:typeof x==='number'||typeof x==='boolean'?String(x):Array.isArray(x)?x.map(str).join(', '):typeof x==='object'?Object.values(x).map(str).join(' — '):'';
+function cleanTable(t){if(!t||typeof t!=='object')return null;const rows=arr(t.rows||t.righe).map(r=>Array.isArray(r)?r.map(str):r&&typeof r==='object'?Object.values(r).map(str):[str(r)]).filter(r=>r.some(c=>c));
+  if(!rows.length)return null;let cols=arr(t.cols||t.columns||t.headers||t.colonne).map(str);if(!cols.length&&t.rows&&t.rows[0]&&!Array.isArray(t.rows[0])&&typeof t.rows[0]==='object')cols=Object.keys(t.rows[0]);return{cols,rows}}
+function cleanExp(e){if(!e||typeof e!=='object')return null;const secs=arr(e.sections||e.sezioni).filter(x=>x&&typeof x==='object').map(x=>({h:str(x.h||x.title||x.titolo||x.heading),text:str(x.text||x.testo||x.spiegazione||x.content),table:cleanTable(x.table||x.tabella),
+    examples:arr(x.examples||x.esempi).map(y=>typeof y==='string'?{es:y,it:''}:{es:str(y&&(y.es||y.spagnolo||y.spanish)),it:str(y&&(y.it||y.italiano||y.italian))}).filter(y=>y.es)})).filter(x=>x.h||x.text||x.table);
+  if(!secs.length)return null;return{title:str(e.title||e.titolo),idea:str(e.idea),sections:secs,traps:arr(e.traps||e.trappole).map(str).filter(Boolean),memo:str(e.memo||e.trucco)}}
+function cleanRep(r){if(!r||typeof r!=='object')return null;return{voto:str(r.voto||r.score),sintesi:str(r.sintesi||r.summary),bene:arr(r.bene).map(str).filter(Boolean),parole:arr(r.parole).map(str).filter(Boolean),consigli:arr(r.consigli).map(str).filter(Boolean),
+  errori:arr(r.errori).filter(x=>x&&typeof x==='object').map(x=>({detto:str(x.detto),corretto:str(x.corretto),perche:str(x.perche||x['perché'])})),at:r.at}}
 // ---- grammatica: lezione strutturata + esercizi ----
 const G=()=>{const p=me();p.gram=p.gram||{};return p.gram[day]||(p.gram[day]={})};
 const gTopic=()=>adv()?D[day-1].g2:D[day-1].g;
@@ -518,14 +531,14 @@ Deve insegnare davvero, passo per passo: quando ci sono verbi metti la TABELLA D
 Rispondi SOLO con JSON:
 {"title":"titolo","idea":"la regola in una frase semplicissima","sections":[{"h":"titolo della sezione","text":"spiegazione in italiano, max 70 parole","table":{"cols":["colonna1","colonna2","colonna3"],"rows":[["...","...","..."]]},"examples":[{"es":"frase spagnola","it":"traduzione"}]}],"traps":["errore tipico degli italiani e come evitarlo"],"memo":"trucco per ricordarlo"}
 3-5 sezioni; "table" può essere null se non serve; 2-3 esempi per sezione.`)],true,{fast:1});
-    if(!r||!Array.isArray(r.sections))throw{msg:'Lezione non ricevuta, riprova'};const g2=G();g2.exp=r;g2.topic=t;save();return r})();
+    const c=cleanExp(r);if(!c)throw{msg:'Lezione arrivata incompleta, riprova'};const g2=G();g2.exp=c;g2.topic=t;save();return c})();
   try{return await gramBusy.exp}finally{gramBusy.exp=null}}
 async function loadEx(fresh){const g=G();if(!fresh&&g.ex&&g.ex.length)return g.ex;if(gramBusy.ex)return gramBusy.ex;
   gramBusy.ex=(async()=>{const e=await loadExp(),t=gTopic(),rule=e.sections.map(s=>s.h+': '+s.text+(s.table&&s.table.rows?' '+s.table.rows.map(r=>r.join(' ')).join('; '):'')).join(' | ');
     const r=await ai(ME(),[u(`Crea 20 esercizi di completamento in spagnolo, tutti diversi tra loro, sulla regola "${t}", livello ${lvl()}. Usa SOLO quello che è stato spiegato in questa lezione: ${rule.slice(0,2500)}
 Varia persone, generi e numeri. Usa quando possibile queste parole: ${todayWords().map(w=>w.es).join(', ')}. Ogni frase ha UN solo spazio "___" e tra parentesi l'indizio (verbo all'infinito, persona o parola italiana).
 JSON: {"ex":[{"q":"frase con ___ (indizio)","a":"risposta esatta","alt":["altre risposte accettabili"],"it":"traduzione della frase completa","why":"perché, in italiano, citando la regola o la persona (max 18 parole)"}]}`)],true,{fast:1});
-    const ex=(r&&Array.isArray(r.ex)?r.ex:[]).filter(x=>x&&x.q&&x.a).slice(0,24);if(!ex.length)throw{msg:'Esercizi non ricevuti, riprova'};const g2=G();g2.ex=ex;g2.round=0;save();return ex})();
+    const ex=arr(r&&(r.ex||r.esercizi)).filter(x=>x&&typeof x==='object').map(x=>({q:str(x.q),a:str(x.a),alt:arr(x.alt).map(str),it:str(x.it),why:str(x.why)})).filter(x=>x.q&&x.a&&x.q.includes('_')).slice(0,24);if(!ex.length)throw{msg:'Esercizi non ricevuti, riprova'};const g2=G();g2.ex=ex;g2.round=0;save();return ex})();
   try{return await gramBusy.ex}finally{gramBusy.ex=null}}
 function offlineEx(){const items=fr(day).concat(todayWords().filter(w=>w.es.split(' ').length>=2));const out=[];
   shuf(items).forEach(f=>{const ws=f.es.split(' '),c=ws.map((w,i)=>({w,i})).filter(x=>norm(x.w).length>=3);if(!c.length)return;const k=c[Math.floor(Math.random()*c.length)];const q=ws.map((w,i)=>i===k.i?'___':w).join(' ');
@@ -536,7 +549,7 @@ function expHTML(e){return `<div class="gl"><h3>${esc(e.title||gTopic())}</h3>${
     ${(s.examples||[]).map(x=>`<div class="gx"><button class="spk" data-say="${esc(x.es)}" aria-label="Ascolta">🔊</button><div><b>${esc(x.es)}</b><span>${esc(x.it)}</span></div></div>`).join('')}</div>`).join('')}
   ${e.traps&&e.traps.length?`<div class="traps"><b>⚠️ Attenzione, trappole per italiani</b><ul>${e.traps.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:''}
   ${e.memo?`<div class="memo">🧠 ${esc(e.memo)}</div>`:''}</div>`}
-BODY.gra=b=>{const g=G(),has=g.exp&&g.topic===gTopic();
+BODY.gra=b=>{const g=G();if(g.exp){g.exp=cleanExp(g.exp);if(!g.exp){delete g.exp;delete g.ex;save()}}const has=g.exp&&g.topic===gTopic();
   b.innerHTML=`<p class="mut" style="margin-top:0">Argomento: <b>${esc(gTopic())}</b>. Prima leggi la lezione (con le tabelle), poi fai gli esercizi: servono 70% di risposte giuste.</p><div id="gL">${has?expHTML(g.exp):'<button class="pri" id="gE" style="width:100%">📘 Apri la lezione</button>'}</div><div class="box" id="gB"><h3>Esercizi</h3>${resHTML('gra')}<div class="row" style="margin-top:8px"><button class="pri" id="gX"${has?'':' disabled'}>${R('gra')?(R('gra').pass?'Altri esercizi':'Riprova'):'Inizia gli esercizi'}</button>${has&&g.ex&&g.round>=2?'<button id="gNew">✨ Nuova serie (AI)</button>':''}</div>${has?'':'<p class="mut">Gli esercizi si sbloccano dopo la lezione.</p>'}</div>`;
   b.onclick=e=>{const s=e.target.closest('[data-say]');if(s)speak(s.dataset.say)};
   const gE=$('gE');if(gE)gE.onclick=async()=>{gE.disabled=true;gE.textContent='Il prof sta preparando la lezione… (5-20 secondi)';
@@ -587,11 +600,11 @@ let convLog=[];
 function logTurn(r,t){if(!t||!t.trim())return;convLog.push({r,t:t.trim()});if(sc!==0)return;const s=S();s.vozLog=(s.vozLog||[]).concat({r,t:t.trim()}).slice(-60);save()}
 async function makeReport(given,min=3){const s=S(),mis=sc===0,log=given||s.vozLog||[];if(log.filter(x=>x.r==='u').length<min)throw{msg:'Parla ancora un po\' prima del resoconto (almeno '+min+' interventi)'};
   const tr=log.map(x=>(x.r==='u'?'STUDENTE: ':'TUTOR: ')+x.t).join('\n');
-  const r=await ai(ME(),[u(`Ecco la trascrizione di una conversazione di pratica in spagnolo (${mis?'missione del giorno sul tema "'+D[day-1].t+'"':'situazione: '+SC[sc][0].replace(/^\S+\s/,'')}) (le frasi dello studente sono trascritte automaticamente e potrebbero essere leggermente imprecise):
+  let r=await ai(ME(),[u(`Ecco la trascrizione di una conversazione di pratica in spagnolo (${mis?'missione del giorno sul tema "'+D[day-1].t+'"':'situazione: '+SC[sc][0].replace(/^\S+\s/,'')}) (le frasi dello studente sono trascritte automaticamente e potrebbero essere leggermente imprecise):
 ${tr.slice(-6000)}
 Fai un resoconto onesto e utile in italiano. JSON: {"voto":numero da 1 a 10,"sintesi":"2 frasi su com'è andata","bene":["cosa ha fatto bene"],"errori":[{"detto":"cosa ha detto lo studente","corretto":"forma corretta in spagnolo","perche":"spiegazione breve"}],"parole":["parole o espressioni utili che ha usato bene"],"consigli":["2-3 consigli concreti per la prossima volta"]}`)],true,{fast:1});
-  if(!r||!r.sintesi)throw{msg:'Resoconto non ricevuto, riprova'};const p=me();p.reports=[{at:Date.now(),sc:SC[sc][0],day,r}].concat(p.reports||[]).slice(0,30);if(!mis){save();return r}const was=isDone('voz');s.voz_rep=Object.assign(r,{at:Date.now()});s.vozRep=1;if(!was&&isDone('voz')){save(10);toast('Missione compiuta! +10 XP');checkDay()}else save();updHeads();return r}
-function repHTML(r){if(!r)return'';return `<div class="rep"><div class="rh"><b>Resoconto della chiacchierata</b><span class="vote">${esc(r.voto)}/10</span></div><p>${esc(r.sintesi)}</p>
+  r=cleanRep(r);if(!r||!r.sintesi)throw{msg:'Resoconto non ricevuto, riprova'};const p=me();p.reports=[{at:Date.now(),sc:SC[sc][0],day,r}].concat(p.reports||[]).slice(0,30);if(!mis){save();return r}const was=isDone('voz');s.voz_rep=Object.assign(r,{at:Date.now()});s.vozRep=1;if(!was&&isDone('voz')){save(10);toast('Missione compiuta! +10 XP');checkDay()}else save();updHeads();return r}
+function repHTML(r){r=cleanRep(r);if(!r)return'';return `<div class="rep"><div class="rh"><b>Resoconto della chiacchierata</b><span class="vote">${esc(r.voto)}/10</span></div><p>${esc(r.sintesi)}</p>
   ${r.bene&&r.bene.length?`<b>👍 Bene</b><ul>${r.bene.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
   ${r.errori&&r.errori.length?`<b>✏️ Da correggere</b><div class="errs">${r.errori.map(e=>`<div class="er"><div>Tu: <s>${esc(e.detto)}</s></div><div>Giusto: <b>${esc(e.corretto)}</b></div><div class="why">💡 ${esc(e.perche)}</div></div>`).join('')}</div>`:''}
   ${r.parole&&r.parole.length?`<p class="mut" style="margin:8px 0 4px">Espressioni usate bene: ${r.parole.map(esc).join(', ')}</p>`:''}
