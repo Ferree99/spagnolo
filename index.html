@@ -36,7 +36,7 @@ a{color:var(--seat)}
 .fig{position:relative;height:104px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
 main{max-width:760px;margin:0 auto;padding:20px max(4vw,14px) calc(110px + env(safe-area-inset-bottom))}
 .sec{display:none}.sec.on{display:block}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:light-dark(rgba(255,255,255,.94),rgba(6,20,33,.94));backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));z-index:8}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:light-dark(rgba(255,255,255,.94),rgba(6,20,33,.94));backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));z-index:8}
 nav.tabs button{background:none;display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--mut);padding:4px 0;min-height:52px}
 nav.tabs button i{font-style:normal;font-size:21px;line-height:1.2}
 nav.tabs button.on{color:var(--seat)}
@@ -125,6 +125,11 @@ mark{background:#ffe08a;color:#1a1200;border-radius:4px;padding:0 2px}
 details.rule{margin:6px 0 10px}details.rule summary{font-weight:600;cursor:pointer;color:var(--seat)}
 .rep{display:grid;gap:4px}.rep ul{margin:2px 0 6px;padding-left:18px}.vote{background:var(--sun);color:#1a1200;border-radius:99px;padding:2px 10px;font-weight:800}
 .scroll{overflow-x:auto}
+.trdir{display:flex;gap:8px;align-items:center;margin:10px 0}.trdir .pill2{flex:1;background:var(--sea2);color:var(--seat);font-weight:700}.trdir #trSwap{flex:none;width:48px;padding:0;font-size:20px}
+.trres{background:var(--sea);color:#fff;border-radius:18px;padding:16px;margin-top:12px}.trres .big2{font-size:22px;font-weight:700;font-family:var(--hd);white-space:pre-wrap}.trres .meta{opacity:.8;font-size:13px;margin-top:6px}
+.trres .acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.trres .acts button{background:rgba(255,255,255,.16);color:#fff;min-height:38px;font-size:14px;flex:1 1 auto}
+.tralt{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:8px}.tralt li{margin:3px 0}
+.th{display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}.th div{flex:1}.th b{display:block}.th span{color:var(--mut);font-size:14px}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -166,6 +171,15 @@ details.rule{margin:6px 0 10px}details.rule summary{font-weight:600;cursor:point
     <div class="scen" id="scen"></div>
     <div class="mis" id="mis" hidden></div>
     <div class="chat" id="chat" aria-live="polite"></div>
+  </section>
+  <section class="sec" id="s-tr">
+    <h2 style="font-size:28px">Traduttore</h2>
+    <div class="trdir"><button id="trFrom" class="pill2">Italiano</button><button id="trSwap" aria-label="Inverti lingue">⇄</button><button id="trTo" class="pill2">Spagnolo</button></div>
+    <textarea id="trIn" rows="3" placeholder="Scrivi o detta (🎤 sulla tastiera)…" autocapitalize="sentences"></textarea>
+    <div class="row" style="margin-top:8px"><button class="pri" id="trGo">Traduci</button><button id="trClr" style="flex:0 0 auto">✕</button></div>
+    <div id="trOut"></div>
+    <div class="box" id="trOff"></div>
+    <div id="trHist"></div>
   </section>
   <section class="sec" id="s-prof">
     <div id="testArea"></div>
@@ -217,7 +231,7 @@ details.rule{margin:6px 0 10px}details.rule summary{font-weight:600;cursor:point
   <label><input type="checkbox" id="hp"> Ho le cuffie: posso interromperla mentre parla</label>
   </div>
 </div>
-<nav class="tabs"><button data-t="oggi" class="on"><i>📖</i>Lezione</button><button data-t="rip"><i>🃏</i>Ripasso</button><button data-t="parla"><i>🎙️</i>Parla</button><button data-t="prof"><i>👤</i>Profilo</button></nav>
+<nav class="tabs"><button data-t="oggi" class="on"><i>📖</i>Lezione</button><button data-t="rip"><i>🃏</i>Ripasso</button><button data-t="parla"><i>🎙️</i>Parla</button><button data-t="tr"><i>🔄</i>Traduci</button><button data-t="prof"><i>👤</i>Profilo</button></nav>
 <div class="toast" id="toast"></div>
 <script src="content.js"></script>
 <script>
@@ -518,6 +532,8 @@ function cleanTable(t){if(!t||typeof t!=='object')return null;const rows=arr(t.r
 function cleanExp(e){if(!e||typeof e!=='object')return null;const secs=arr(e.sections||e.sezioni).filter(x=>x&&typeof x==='object').map(x=>({h:str(x.h||x.title||x.titolo||x.heading),text:str(x.text||x.testo||x.spiegazione||x.content),table:cleanTable(x.table||x.tabella),
     examples:arr(x.examples||x.esempi).map(y=>typeof y==='string'?{es:y,it:''}:{es:str(y&&(y.es||y.spagnolo||y.spanish)),it:str(y&&(y.it||y.italiano||y.italian))}).filter(y=>y.es)})).filter(x=>x.h||x.text||x.table);
   if(!secs.length)return null;return{title:str(e.title||e.titolo),idea:str(e.idea),sections:secs,traps:arr(e.traps||e.trappole).map(str).filter(Boolean),memo:str(e.memo||e.trucco)}}
+const expText=e=>[e.title,e.idea,e.memo].concat(e.sections.map(x=>x.h+' '+x.text),e.traps).join(' ');
+function isEs(t){const w=' '+norm(t).split(' ').join('  ')+' ',c=re=>(w.match(re)||[]).length;const es=c(/ (el|los|las|es|para|pero|esta|estan|tambien|cuando|muy|y|del|al|ejemplo|verbo|usamos|se usa) /g),it=c(/ (il|gli|e|per|ma|sono|anche|quando|molto|della|nel|degli|dei|esempio|usiamo|lo|si usa) /g);return es>it*1.3&&es>4}
 function cleanRep(r){if(!r||typeof r!=='object')return null;return{voto:str(r.voto||r.score),sintesi:str(r.sintesi||r.summary),bene:arr(r.bene).map(str).filter(Boolean),parole:arr(r.parole).map(str).filter(Boolean),consigli:arr(r.consigli).map(str).filter(Boolean),
   errori:arr(r.errori).filter(x=>x&&typeof x==='object').map(x=>({detto:str(x.detto),corretto:str(x.corretto),perche:str(x.perche||x['perché'])})),at:r.at}}
 // ---- grammatica: lezione strutturata + esercizi ----
@@ -526,12 +542,14 @@ const gTopic=()=>adv()?D[day-1].g2:D[day-1].g;
 let gramBusy={};
 async function loadExp(){const g=G();if(g.exp&&g.topic===gTopic())return g.exp;if(gramBusy.exp)return gramBusy.exp;
   gramBusy.exp=(async()=>{const l=D[day-1],t=gTopic();
-    const r=await ai(ME()+' Sei un insegnante di spagnolo bravissimo a spiegare a italiani: chiaro, ordinato, con tabelle ed esempi.',[u(`Prepara una lezione di grammatica spagnola sul tema "${t}" per il livello ${lvl()}, collegata al tema del giorno "${l.t}".
+    const r=await ai(ME()+' Sei un insegnante di spagnolo bravissimo a spiegare a italiani: chiaro, ordinato, con tabelle ed esempi.',[u(`LINGUA: scrivi TUTTO in ITALIANO (titolo, idea, titoli delle sezioni, spiegazioni, intestazioni delle tabelle, trappole, trucco). In spagnolo solo le forme del verbo, le parole e le frasi di esempio.
+Prepara una lezione di grammatica spagnola sul tema "${t}" per il livello ${lvl()}, collegata al tema del giorno "${l.t}".
 Deve insegnare davvero, passo per passo: quando ci sono verbi metti la TABELLA DI CONIUGAZIONE completa per tutte le persone (yo, tú, él/ella/usted, nosotros/as, vosotros/as, ellos/ellas/ustedes) con la traduzione italiana; quando contano genere e numero mostra maschile/femminile e singolare/plurale; spiega come si forma la regola (desinenze, irregolarità) e quando si usa. Ricorda che alle Canarie si usa "ustedes" al posto di "vosotros".
 Rispondi SOLO con JSON:
 {"title":"titolo","idea":"la regola in una frase semplicissima","sections":[{"h":"titolo della sezione","text":"spiegazione in italiano, max 70 parole","table":{"cols":["colonna1","colonna2","colonna3"],"rows":[["...","...","..."]]},"examples":[{"es":"frase spagnola","it":"traduzione"}]}],"traps":["errore tipico degli italiani e come evitarlo"],"memo":"trucco per ricordarlo"}
 3-5 sezioni; "table" può essere null se non serve; 2-3 esempi per sezione.`)],true,{fast:1});
-    const c=cleanExp(r);if(!c)throw{msg:'Lezione arrivata incompleta, riprova'};const g2=G();g2.exp=c;g2.topic=t;save();return c})();
+    let c=cleanExp(r);if(c&&isEs(expText(c))){const r2=await ai(ME()+' Rispondi in ITALIANO.',[u('Traduci in italiano tutti i testi di spiegazione di questa lezione (title, idea, h, text, cols, traps, memo), lasciando in spagnolo solo le forme verbali, le parole e gli esempi. Restituisci lo stesso JSON: '+JSON.stringify(c))],true,{fast:1}).catch(()=>null);const c2=cleanExp(r2);if(c2&&!isEs(expText(c2)))c=c2}
+    if(!c)throw{msg:'Lezione arrivata incompleta, riprova'};const g2=G();g2.exp=c;g2.topic=t;save();return c})();
   try{return await gramBusy.exp}finally{gramBusy.exp=null}}
 async function loadEx(fresh){const g=G();if(!fresh&&g.ex&&g.ex.length)return g.ex;if(gramBusy.ex)return gramBusy.ex;
   gramBusy.ex=(async()=>{const e=await loadExp(),t=gTopic(),rule=e.sections.map(s=>s.h+': '+s.text+(s.table&&s.table.rows?' '+s.table.rows.map(r=>r.join(' ')).join('; '):'')).join(' | ');
@@ -549,7 +567,7 @@ function expHTML(e){return `<div class="gl"><h3>${esc(e.title||gTopic())}</h3>${
     ${(s.examples||[]).map(x=>`<div class="gx"><button class="spk" data-say="${esc(x.es)}" aria-label="Ascolta">🔊</button><div><b>${esc(x.es)}</b><span>${esc(x.it)}</span></div></div>`).join('')}</div>`).join('')}
   ${e.traps&&e.traps.length?`<div class="traps"><b>⚠️ Attenzione, trappole per italiani</b><ul>${e.traps.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:''}
   ${e.memo?`<div class="memo">🧠 ${esc(e.memo)}</div>`:''}</div>`}
-BODY.gra=b=>{const g=G();if(g.exp){g.exp=cleanExp(g.exp);if(!g.exp){delete g.exp;delete g.ex;save()}}const has=g.exp&&g.topic===gTopic();
+BODY.gra=b=>{const g=G();if(g.exp){g.exp=cleanExp(g.exp);if(!g.exp||isEs(expText(g.exp))){delete g.exp;delete g.ex;save()}}const has=g.exp&&g.topic===gTopic();
   b.innerHTML=`<p class="mut" style="margin-top:0">Argomento: <b>${esc(gTopic())}</b>. Prima leggi la lezione (con le tabelle), poi fai gli esercizi: servono 70% di risposte giuste.</p><div id="gL">${has?expHTML(g.exp):'<button class="pri" id="gE" style="width:100%">📘 Apri la lezione</button>'}</div><div class="box" id="gB"><h3>Esercizi</h3>${resHTML('gra')}<div class="row" style="margin-top:8px"><button class="pri" id="gX"${has?'':' disabled'}>${R('gra')?(R('gra').pass?'Altri esercizi':'Riprova'):'Inizia gli esercizi'}</button>${has&&g.ex&&g.round>=2?'<button id="gNew">✨ Nuova serie (AI)</button>':''}</div>${has?'':'<p class="mut">Gli esercizi si sbloccano dopo la lezione.</p>'}</div>`;
   b.onclick=e=>{const s=e.target.closest('[data-say]');if(s)speak(s.dataset.say)};
   const gE=$('gE');if(gE)gE.onclick=async()=>{gE.disabled=true;gE.textContent='Il prof sta preparando la lezione… (5-20 secondi)';
@@ -624,7 +642,7 @@ BODY.det=b=>{const fs=fr(day);
       $('dI').onkeydown=e=>{if(e.key==='Enter')$('dK').click()}};show()};intro()};
 // ================= RIPASSO: QUIZ + FLASHCARD =================
 let rmode='quiz',dirEs=true,card=null,shown=false;
-function pool(){const p=me(),all=D.flatMap(l=>l.w.concat(p.extra[l.n]||[],fr(l.n)));const seen=new Set();return all.filter(w=>p.box[w.es]&&!seen.has(w.es)&&seen.add(w.es))}
+function pool(){const p=me(),all=D.flatMap(l=>l.w.map(pers).concat(p.extra[l.n]||[],fr(l.n))).concat(p.custom||[]);const seen=new Set();return all.filter(w=>p.box[w.es]&&!seen.has(w.es)&&seen.add(w.es))}
 function weighted(ps,n){const b=me().box,out=[],left=ps.slice();while(out.length<n&&left.length){const wt=left.map(w=>Math.pow(2,5-(b[w.es]||1)));let r=Math.random()*wt.reduce((a,c)=>a+c,0),i=0;while(i<left.length-1&&r>wt[i]){r-=wt[i];i++}out.push(left.splice(i,1)[0])}return out}
 function boxesHTML(){const b=me().box,cnt=[0,0,0,0,0];pool().forEach(w=>cnt[(b[w.es]||1)-1]++);return cnt.map((c,i)=>`<div><b>${c}</b>${['nuove','deboli','così così','buone','sicure'][i]}</div>`).join('')}
 function renderRip(){[...$('rmode').children].forEach(x=>x.classList.toggle('on',x.dataset.m===rmode));$('rQuiz').hidden=rmode!=='quiz';$('rFlash').hidden=rmode!=='flash';$('boxes').innerHTML=boxesHTML();
@@ -795,6 +813,50 @@ async function recap(){const log=convLog.slice(),n=log.filter(x=>x.r==='u').leng
   stick(true)}
 $('liveB').onclick=()=>{if(lv.on)liveStop();else liveStart()};
 renderMode();
+
+// ================= TRADUTTORE (AI online + modello offline sul telefono) =================
+let trDir=CFG.trDir||'it-es';const LNG={it:'Italiano',es:'Spagnolo'};let offPipe={},offState=ls.get('es-off')||{};
+function renderTrDir(){const [a,b2]=trDir.split('-');$('trFrom').textContent=LNG[a];$('trTo').textContent=LNG[b2];$('trIn').placeholder=a==='it'?'Scrivi in italiano (o detta con 🎤 sulla tastiera)…':'Escribe en español…'}
+$('trSwap').onclick=$('trFrom').onclick=$('trTo').onclick=()=>{trDir=trDir==='it-es'?'es-it':'it-es';CFG.trDir=trDir;saveCfg();const o=$('trOut').dataset.res;if(o){$('trIn').value=o;$('trOut').innerHTML='';$('trOut').dataset.res=''}renderTrDir()};
+$('trClr').onclick=()=>{$('trIn').value='';$('trOut').innerHTML='';$('trOut').dataset.res='';$('trIn').focus()};
+$('trIn').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('trGo').click()}};
+async function trAI(t,dir){const a=dir.split('-')[0];const r=await ai('Sei un traduttore professionale italiano-spagnolo (Spagna). Usa lo spagnolo di Spagna, naturale e attuale.',[u(`Traduci ${a==='it'?"dall'italiano allo spagnolo":"dallo spagnolo all'italiano"} questo testo:
+"""${t}"""
+JSON: {"t":"traduzione","alt":["1-2 alternative valide, se esistono (anche più informali o formali)"],"nota":"in italiano, max 25 parole: una nota utile su uso, registro o grammatica, oppure stringa vuota"}`)],true,{lite:1,timeout:15000});
+  const tt=str(r&&(r.t||r.traduzione||r.translation));if(!tt)throw{msg:'Traduzione non ricevuta'};return{t:tt,alt:arr(r.alt).map(str).filter(x=>x&&x!==tt).slice(0,3),nota:str(r.nota),eng:'AI online'}}
+async function loadOff(dir,onProg){if(offPipe[dir])return offPipe[dir];
+  const T=await import('./vendor/transformers.min.js');T.env.allowLocalModels=false;T.env.useBrowserCache=true;T.env.backends.onnx.wasm.wasmPaths=new URL('vendor/',location.href).href;T.env.backends.onnx.wasm.numThreads=1;
+  offPipe[dir]=await T.pipeline('translation','Xenova/opus-mt-'+dir,{quantized:true,progress_callback:p=>onProg&&onProg(p)});offState[dir]=1;ls.set('es-off',offState);return offPipe[dir]}
+async function trOff(t,dir){const p=await loadOff(dir);const parts=t.split(/(?<=[.!?\n])\s+/).filter(x=>x.trim());const out=[];
+  for(const x of parts){const r=await p(x,{max_new_tokens:200});out.push(str(r&&r[0]&&r[0].translation_text))}return{t:out.join(' ').trim(),alt:[],nota:'',eng:'Offline'}}
+function dictHits(t,dir){const n=norm(t);if(n.length<2)return[];const all=pool().concat(D.flatMap(l=>l.w.map(pers).concat(fr(l.n))));const seen=new Set(),k=dir==='it-es'?'it':'es';
+  return all.filter(w=>{const v=norm(w[k]);if(seen.has(w.es)||!v)return false;const hit=v===n||(n.length>3&&(v.includes(n)||(n.includes(v)&&v.length>3)));if(hit)seen.add(w.es);return hit}).slice(0,4)}
+function hitsHTML(h){return h.length?`<div class="tralt"><b>Dal tuo vocabolario</b>${h.map(w=>`<div class="mut" style="margin-top:4px"><b style="color:var(--ink)">${esc(w.es)}</b> = ${esc(w.it)}</div>`).join('')}</div>`:''}
+$('trGo').onclick=async()=>{const t=$('trIn').value.trim();if(!t)return;unlock();const O=$('trOut'),bt=$('trGo'),dir=trDir;bt.disabled=true;bt.textContent='Traduco…';let res=null,err='';
+  const net=navigator.onLine!==false,useAI=net&&CFG.key&&!(CFG.offOnly&&offState[dir]);
+  if(useAI){try{res=await trAI(t,dir)}catch(e){err=e.msg||''}}
+  if(!res&&offState[dir]){try{bt.textContent='Traduco offline…';res=await trOff(t,dir)}catch(e){console.error(e);err=err||'Il traduttore offline non si è avviato'}}
+  const hits=dictHits(t,dir);bt.disabled=false;bt.textContent='Traduci';
+  if(!res){O.dataset.res='';O.innerHTML=`<div class="tralt"><b>Traduzione non disponibile</b><p class="mut" style="margin:4px 0">${esc(err||(net?'Inserisci la chiave AI nel Profilo oppure scarica il traduttore offline.':'Sei offline e il traduttore offline non è ancora scaricato.'))}</p></div>`+hitsHTML(hits);return}
+  const [a,b2]=dir.split('-'),es=b2==='es'?res.t:t,it=b2==='es'?t:res.t;O.dataset.res=res.t;
+  O.innerHTML=`<div class="trres"><div class="big2"></div><div class="meta">${esc(res.eng)} · ${LNG[a]} → ${LNG[b2]}</div><div class="acts"><button id="trSpk">🔊 Ascolta</button><button id="trCopy">Copia</button><button id="trSave">⭐ Al ripasso</button></div></div>${res.alt.length||res.nota?`<div class="tralt">${res.alt.length?`<b>Alternative</b><ul style="margin:4px 0;padding-left:18px">${res.alt.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${res.nota?`<div class="why">💡 ${esc(res.nota)}</div>`:''}</div>`:''}`+hitsHTML(hits);
+  O.querySelector('.big2').textContent=res.t;
+  $('trSpk').onclick=()=>speak(es);$('trCopy').onclick=async()=>{try{await navigator.clipboard.writeText(res.t);toast('Copiato')}catch(e){toast('Tieni premuto sul testo per copiarlo')}};
+  $('trSave').onclick=()=>{const p=me(),k=es.slice(0,140);p.custom=p.custom||[];if(!p.custom.some(x=>x.es===k)){p.custom.unshift({es:k,it:it.slice(0,140)});p.box[k]=1;save();toast('Aggiunto al ripasso')}else toast('È già nel ripasso')};
+  if(b2==='es')speak(es);
+  const h=ls.get('es-trh')||[];ls.set('es-trh',[{s:t,t:res.t,d:dir}].concat(h.filter(x=>x.s!==t)).slice(0,15));renderTrHist()};
+function renderTrHist(){const h=ls.get('es-trh')||[];$('trHist').innerHTML=h.length?`<h3 style="font-size:18px;margin-top:18px">Ultime traduzioni</h3>${h.map((x,i)=>`<div class="th" data-i="${i}"><div><b>${esc(x.s)}</b><span>${esc(x.t)}</span></div><span>›</span></div>`).join('')}`:'';
+  $('trHist').onclick=e=>{const r=e.target.closest('.th');if(!r)return;const x=h[r.dataset.i];$('trOut').innerHTML='';trDir=x.d;renderTrDir();$('trIn').value=x.s;window.scrollTo(0,0);$('trGo').click()}}
+function renderOff(){const both=offState['it-es']&&offState['es-it'];
+  $('trOff').innerHTML=`<h3>Traduttore offline</h3><p class="mut" style="margin-top:0">${both?'✓ Scaricato: funziona anche senza internet (in aereo o senza campo). Con internet si usa l\'AI, che traduce meglio e ti dà alternative e spiegazioni.':'Scaricalo una volta sola (circa 200 MB, meglio col Wi-Fi): poi traduce anche senza internet, direttamente sul telefono.'}</p>
+  ${both?'':`<button class="pri" id="offDl" style="width:100%">⬇️ Scarica il traduttore offline</button><div class="prog" style="margin-top:10px" hidden id="offPg"><i></i></div><p class="mut" id="offTx"></p>`}
+  <label class="row mut" style="margin-top:8px;flex-wrap:nowrap"><input type="checkbox" id="offOnly" style="width:22px;height:22px;flex:none"${CFG.offOnly?' checked':''}> Usa sempre il traduttore offline (non consuma il limite AI)</label>`;
+  $('offOnly').onchange=()=>{CFG.offOnly=$('offOnly').checked;saveCfg();if(CFG.offOnly&&!both)toast('Prima scarica il traduttore offline')};
+  const dl=$('offDl');if(dl)dl.onclick=async()=>{if(navigator.onLine===false){toast('Serve internet per scaricarlo');return}dl.disabled=true;$('offPg').hidden=false;const files={};
+    const prog=i=>p=>{if(p.status==='progress'&&p.total){files[i+p.file]=[p.loaded,p.total];const L=Object.values(files).reduce((a,x)=>a+x[0],0),Tt=Object.values(files).reduce((a,x)=>a+x[1],0);$('offPg').firstElementChild.style.width=Math.round(L/Tt*100)+'%';$('offTx').textContent=`Scarico ${i}/2… ${(L/1e6).toFixed(0)} MB`}};
+    try{dl.textContent='Scarico… non chiudere l\'app';await loadOff('it-es',prog(1));await loadOff('es-it',prog(2));toast('Traduttore offline pronto!');renderOff()}
+    catch(e){console.error(e);dl.disabled=false;dl.textContent='Riprova a scaricare';$('offTx').textContent='Download non riuscito: controlla la connessione e lo spazio libero sul telefono.'}}}
+renderTrDir();renderTrHist();renderOff();
 // ================= TEST DI LIVELLO =================
 let ti=0,score=0;
 function startTest(){ti=0;score=0;$('profArea').hidden=true;showQ()}
@@ -840,7 +902,7 @@ $('ov').onclick=e=>{const b=e.target.closest('button');if(!b)return;who=b.datase
 // ================= NAVIGAZIONE =================
 function go(t){cur=t;stopSeq();document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.sec').forEach(s=>s.classList.toggle('on',s.id==='s-'+t));
   $('talk').classList.toggle('on',t==='parla');document.body.classList.toggle('parla',t==='parla');window.scrollTo(0,0);
-  if(t==='rip')renderRip();if(t==='prof')renderProf();if(t==='oggi')renderSteps();if(t!=='parla'&&lv.on)liveStop();if(t==='parla'){renderScen();renderMode()}}
+  if(t==='rip')renderRip();if(t==='prof')renderProf();if(t==='tr'){renderTrDir();renderTrHist()}if(t==='oggi')renderSteps();if(t!=='parla'&&lv.on)liveStop();if(t==='parla'){renderScen();renderMode()}}
 document.querySelector('nav.tabs').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
 function renderAll(){renderTop();renderDay();if(cur==='prof')renderProf();if(cur==='rip')renderRip()}
 if(!who)$('ov').hidden=false;
